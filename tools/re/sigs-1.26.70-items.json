@@ -1,0 +1,188 @@
+{
+  "version": "1.26.70.3",
+  "notes": "Items / stats round (FINDINGS-3-items.md). RVAs are for Minecraft.Windows.exe 1.26.70.3 (PE timestamp 0x6AFF85C6). entt_assure entries are resolved by scanning for `BA <fnv1a32(type)> E8 <rel32>`. Function patterns start at the function's first byte. Offsets that the client reads directly are named in offset_note together with the pattern byte that encodes them, so a matched pattern also proves the offset is unchanged.",
+  "sigs": {
+    "assure.AttributesComponent": {
+      "kind": "entt_assure",
+      "type": "AttributesComponent",
+      "rva": "0x1398480",
+      "confidence": "high",
+      "offset_note": "element 0x50 bytes (idx*5<<4) = BaseAttributeMap flat_map: keys vector<u32> +0x00/+0x08, values vector<AttributeInstance(0x88)> +0x18/+0x20"
+    },
+    "assure.ActorEquipmentComponent": {
+      "kind": "entt_assure",
+      "type": "ActorEquipmentComponent",
+      "rva": "0x33B1430",
+      "confidence": "high",
+      "offset_note": "element 0x10 bytes: +0x0 SimpleContainer* hand (type 0x13, 2 slots: 0 mainhand, 1 offhand), +0x8 SimpleContainer* armour (type 0x12, 5 slots: head, chest, legs, feet, body)"
+    },
+    "assure.ExplodeComponent": {
+      "kind": "entt_assure",
+      "type": "ExplodeComponent",
+      "rva": "0x51DE6D0",
+      "confidence": "high",
+      "offset_note": "element 0x30 bytes (idx*3<<4): +0x00 int fuse ticks left (-1 = not lit), +0x04 int initial fuse, +0x08 float power, +0x10 bool fuse lit"
+    },
+    "Attribute::Attribute": {
+      "kind": "function",
+      "rva": "0x4290810",
+      "confidence": "high",
+      "pattern": "55 56 57 48 83 EC 50 48 8D 6C 24 50 48 C7 45 F8 FE FF FF FF 48 89 D7 48 89 CE 44 88 01",
+      "offset_note": "Attribute*(Attribute* this, HashedString const& name, u8 redefMode, bool syncable). Writes +0 mode, +1 syncable, +4 id = ++counter(0x13A0D0A0), +8 HashedString (0x38 bytes). Only called from the 3 static initialisers; do not hook."
+    },
+    "PlayerAttributes::staticInit": {
+      "kind": "function",
+      "rva": "0x33A4FF0",
+      "confidence": "high",
+      "pattern": "55 48 83 EC 70 48 8D 6C 24 70 48 C7 45 F8 FE FF FF FF 48 B8 12 2C 38 D4 6E C0 90 3C",
+      "offset_note": "CRT initialiser (table slot 0x10CC7E40) that builds Player::HUNGER 0x139E78E0, SATURATION 0x139E7860, EXHAUSTION 0x139E78A0, LEVEL 0x139E7820, EXPERIENCE 0x139E77B8 (lea rcx,[rip+X] before each call to Attribute::Attribute). Pattern bytes 20..27 = FNV-1-64(\"minecraft:player.hunger\")."
+    },
+    "SharedAttributes::staticInit": {
+      "kind": "function",
+      "rva": "0x42B3F30",
+      "confidence": "high",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC D8 00 00 00 48 8D AC 24 80 00 00 00 0F 29 75 40 48 C7 45 38 FE FF FF FF 0F 57 F6",
+      "offset_note": "CRT initialiser (table slot 0x10CC8028): HEALTH 0x13A0D650, ABSORPTION 0x13A0D550, MOVEMENT 0x13A0D5A0, ATTACK_DAMAGE 0x13A0D600 and 10 more; also builds the empty AttributeInstance returned for missing attributes (0x13A0D130)."
+    },
+    "Actor::getAttribute": {
+      "kind": "function",
+      "rva": "0x1BE4560",
+      "confidence": "high",
+      "pattern": "56 48 83 EC 20 48 89 D6 48 8B 51 10 8B 41 18 48 8B 4A 48 4C 8B 4A 50",
+      "offset_note": "AttributeInstance const** (Actor const* rcx, AttributeInstance const** out rdx, Attribute const* r8); returns rax=out. Looks up AttributesComponent through Actor+0x10/+0x18 and calls BaseAttributeMap::getInstance. FATAL (noreturn 0x8ADBD0) if the entity has no AttributesComponent: only call for mobs/players, on the thread that owns the registry."
+    },
+    "Actor::getMutableAttribute": {
+      "kind": "function",
+      "rva": "0x1BE43C0",
+      "confidence": "medium",
+      "pattern": "56 57 53 48 83 EC 30 4C 89 C7 48 89 D6 48 8B 41 10",
+      "offset_note": "mutable variant: (Actor*, AttributeInstanceRef* out /*16 bytes*/, Attribute const*). Uses assure<AttributesComponent> (creates the pool). Not needed for read-only HUD."
+    },
+    "BaseAttributeMap::getInstance": {
+      "kind": "function",
+      "rva": "0x42973E0",
+      "confidence": "high",
+      "pattern": "41 57 41 56 41 54 56 57 53 48 89 D0 4C 8B 09 48 8B 51 08 49 89 D3 4D 29 CB 49 C1 FB 02 4D 85 DB 0F 8E ?? ?? ?? ?? 45 8B 40 04",
+      "offset_note": "AttributeInstance const** (BaseAttributeMap const* rcx /*= AttributesComponent**/, AttributeInstance const** out rdx, Attribute const* r8). Leaf, no allocation: binary search of keys [rcx+0]..[rcx+8] for *(u32*)(r8+4); value = [rcx+0x18] + i*0x88; not found -> &empty instance 0x13A0D130. Only reads Attribute+4, so a fake 8-byte struct {0, id} works."
+    },
+    "ItemStackBase::getDamageValue": {
+      "kind": "function",
+      "rva": "0x32219B0",
+      "confidence": "high",
+      "pattern": "56 57 48 83 EC 38 48 8B 05 ?? ?? ?? ?? 48 31 E0 48 89 44 24 30 48 8B 41 08 48 85 C0 74 5C",
+      "offset_note": "short __fastcall(ItemStackBase const* rcx). 0 if no item ([+8]==0 or *[+8]==0) or no user data ([+0x10]==0); else the \"Damage\" int tag of the user-data CompoundTag, truncated to 16 bits. 26 callers. Reads a std::map: call on the client thread."
+    },
+    "Item::getMaxDamage": {
+      "kind": "function",
+      "rva": "0x322A3C0",
+      "confidence": "high",
+      "pattern": "0F B7 81 60 01 00 00 C3",
+      "offset_note": "Item vtable slot 35 (vtbl+0x118), leaf: movzx eax, word [rcx+0x160]. Read Item+0x160 (short) directly instead of calling. Slot 26 = setMaxDamage, slot 31 = isDamageable (maxDamage>0 && !(byte[+0x162]&4))."
+    },
+    "Item::Item": {
+      "kind": "function",
+      "rva": "0x321A570",
+      "confidence": "high",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC B8 01 00 00 48 8D AC 24 80 00 00 00 0F 29 B5 20 01 00 00 48 C7 85 18 01 00 00 FE FF FF FF 48 8D 05",
+      "offset_note": "Item(Item* this, std::string const& name, short id). Layout anchor: +0x10 atlas file, +0xA8 u8 maxStack, +0xAA s16 id, +0xB0 descriptionId, +0xD0 HashedString rawNameId, +0x108 std::string namespace, +0x128 HashedString fullName (string storage +0x130), +0x160 s16 maxDamage. Base vtable 0x103DD390."
+    },
+    "ItemStackBase::loadItem": {
+      "kind": "function",
+      "rva": "0x3258420",
+      "confidence": "high",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 28 01 00 00 48 8D AC 24 80 00 00 00 48 C7 85 A0 00 00 00 FE FF FF FF 48 89 D7 48 89 8D 98 00 00 00",
+      "offset_note": "(ItemStackBase* this, CompoundTag const&). Layout anchor: \"Damage\" -> s16 +0x20, \"WasPickedUp\" -> +0x25, \"Count\" -> u8 +0x22, \"tag\" -> user data +0x10 (via 0x321DED0), item set by _setItem 0x3251B30 (WeakPtr at +0x08)."
+    },
+    "ItemStackBase::ItemStackBase(copy)": {
+      "kind": "function",
+      "rva": "0x324CF00",
+      "confidence": "high",
+      "pattern": "55 56 57 48 81 EC 80 00 00 00 48 8D AC 24 80 00 00 00 48 C7 45 F8 FE FF FF FF 48 89 D6 48 8D 05 ?? ?? ?? ?? 48 89 01",
+      "offset_note": "ItemStackBase copy ctor (base vtable 0x103DE200). Initialises +0x08..+0x7F, so ItemStackBase = 0x80; ItemStack (vtable 0x10277350) adds a net-id std::variant at +0x80 (index byte +0x90): sizeof(ItemStack) = 0x98."
+    },
+    "FillingContainer::getItem": {
+      "kind": "function",
+      "rva": "0x3C34410",
+      "confidence": "high",
+      "pattern": "48 8D 05 ?? ?? ?? ?? 85 D2 78 2E 4C 8B 81 98 01 00 00",
+      "offset_note": "Container vtable slot 7 (vtbl+0x38) for the player Inventory: ItemStack const& (this rcx, int slot edx). Leaf. Returns &items[slot] (items vector at +0x198/+0x1A0, stride 0x98) or &ItemStack::EMPTY_ITEM (0x139E6600, RIP target of the first lea). Pattern bytes 14..17 = 0x198."
+    },
+    "FillingContainer::getContainerSize": {
+      "kind": "function",
+      "rva": "0x2673DE0",
+      "confidence": "high",
+      "pattern": "48 8B 81 A0 01 00 00 48 2B 81 98 01 00 00 48 C1 E8 03 69 C0 1B CA 6B 28",
+      "offset_note": "Container vtable slot 20 (vtbl+0xA0): (end-begin)/0x98 via *0x286BCA1B (inverse of 19) after >>3. Player inventory = 36."
+    },
+    "SimpleContainer::getItem": {
+      "kind": "function",
+      "rva": "0x1E37950",
+      "confidence": "medium",
+      "pattern": "48 8D 05 ?? ?? ?? ?? 85 D2 78 2E 4C 8B 81 A0 01 00 00 48 8B 89 A8 01 00 00 4C 29 C1 48 C1 E9 03 69 C9 1B CA 6B 28 39 CA 7D 0F 89 D0 48 69 C0 98 00 00 00 49 01 C0 4C 89 C0 C3 CC CC",
+      "offset_note": "SimpleContainer (vtable 0x10376250) slot 7: items vector at +0x1A0/+0x1A8, int size at +0x198. Pattern only becomes unique with the trailing int3 padding (an identical copy exists elsewhere); if it stops matching, use EquipmentContainer::getItem."
+    },
+    "EquipmentContainer::getItem": {
+      "kind": "function",
+      "rva": "0x1E37D50",
+      "confidence": "high",
+      "pattern": "85 D2 75 21 80 79 08 13 75 1B 48 8B 89 B8 01 00 00 48 8B 01 48 8B 80 68 02 00 00 48 8B 15 ?? ?? ?? ?? 48 FF E2 48 8D 05 ?? ?? ?? ?? 85 D2 78 2E 4C 8B 81 A0 01 00 00",
+      "offset_note": "slot 7 of the containers held by ActorEquipmentComponent (vtable 0x103764D0): if slot==0 and ContainerType byte [this+8]==0x13 (HAND) it tail-calls owner->getCarriedItem() (owner Actor* at +0x1B8, actor vtable slot 77 = +0x268); otherwise SimpleContainer::getItem inline (items at +0x1A0)."
+    },
+    "Actor::getHandContainer": {
+      "kind": "function",
+      "rva": "0x33A7B80",
+      "confidence": "high",
+      "pattern": "48 83 EC 28 48 8B 51 08 8B 41 10 48 8B 4A 48 4C 8B 42 50 49 29 C8 49 C1 E8 03 41 FF C8 41 81 E0 A9 41 61 B0 4E 8D 0C C1 48 8B 4A 68 0F 1F 40 00 4D 8B 01 49 83 F8 FF 0F 84 ?? ?? ?? ?? 49 C1 E0 05 4E 8D 0C 01 42 81 7C 01 08 A9 41 61 B0 75 E0 4C 01 C1 48 39 4A 70 74 7A 48 8B 49 10 48 85 C9 74 71 89 C2 81 E2 FF FF 03 00 41 89 D0 41 C1 E8 0B 4C 8B 49 08 4C 8B 51 10 4D 29 CA 49 C1 FA 03 4D 39 D0 73 4E 4F 8B 04 C1 4D 85 C0 74 45 81 E2 FF 07 00 00 25 00 00 FC FF 41 8B 14 90 31 D0 3D FE FF 03 00 77 2D 48 8B 41 50 89 D1 C1 E9 04 81 E1 F8 3F 00 00 48 8B 04 08 48 85 C0 74 15 81 E2 FF FF 03 00 83 E2 7F C1 E2 04 48 8B 04 10",
+      "offset_note": "SimpleContainer* (EntityContext const* rcx = Actor+0x8). Returns ActorEquipmentComponent+0x0 (last instruction). 267 callers; ~25 of them then call getItem(1) = offhand. Fatal if the component is missing."
+    },
+    "Actor::getArmorContainer": {
+      "kind": "function",
+      "rva": "0x33A7C60",
+      "confidence": "high",
+      "pattern": "48 83 EC 28 48 8B 51 08 8B 41 10 48 8B 4A 48 4C 8B 42 50 49 29 C8 49 C1 E8 03 41 FF C8 41 81 E0 A9 41 61 B0 4E 8D 0C C1 48 8B 4A 68 0F 1F 40 00 4D 8B 01 49 83 F8 FF 0F 84 ?? ?? ?? ?? 49 C1 E0 05 4E 8D 0C 01 42 81 7C 01 08 A9 41 61 B0 75 E0 4C 01 C1 48 39 4A 70 74 7B 48 8B 49 10 48 85 C9 74 72 89 C2 81 E2 FF FF 03 00 41 89 D0 41 C1 E8 0B 4C 8B 49 08 4C 8B 51 10 4D 29 CA 49 C1 FA 03 4D 39 D0 73 4F 4F 8B 04 C1 4D 85 C0 74 46 81 E2 FF 07 00 00 25 00 00 FC FF 41 8B 14 90 31 D0 3D FE FF 03 00 77 2E 48 8B 41 50 89 D1 C1 E9 04 81 E1 F8 3F 00 00 48 8B 04 08 48 85 C0 74 16 81 E2 FF FF 03 00 83 E2 7F C1 E2 04 48 8B 44 10 08",
+      "offset_note": "same as getHandContainer but returns ActorEquipmentComponent+0x8 (last instruction ends with disp8 08). Elytra checks call getItem(1) on it, the turtle-helmet check in Player::tickWorld calls getItem(0)."
+    },
+    "Player::getCarriedItem": {
+      "kind": "function",
+      "rva": "0x33905E0",
+      "confidence": "high",
+      "pattern": "48 8B 81 F8 05 00 00 80 B8 B0 00 00 00 00 74 08",
+      "offset_note": "Actor vtable slot 77 (vtbl+0x268) in all three Player vtables. Leaf + tail call: inv=[this+0x5F8]; if byte[inv+0xB0] return &EMPTY_ITEM; return inv[+0xB8]->getItem(int[inv+0x10]). Pattern bytes 3..6 = 0x5F8 (Player->PlayerInventory), 9..12 = 0xB0; next instructions read +0xB8 and +0x10."
+    },
+    "PlayerInventory::selectSlot": {
+      "kind": "function",
+      "rva": "0x355A5F0",
+      "confidence": "high",
+      "pattern": "55 41 57 41 56 41 54 56 57 53 48 81 EC 80 02 00 00 48 8D AC 24 80 00 00 00 48 C7 85 F8 01 00 00 FE FF FF FF 45 84 C0",
+      "offset_note": "bool (PlayerInventory* rcx, int slot edx, ContainerID r8b). For container 0 and slot<=8: [this+0x10]=slot, byte [this+0xB0]=0. Called from Player::readAdditionalSaveData with \"SelectedInventorySlot\"/\"SelectedContainerId\". Hook it to see hotbar changes (fires on the side that applies the change)."
+    },
+    "Player::readAdditionalSaveData": {
+      "kind": "function",
+      "rva": "0x3380010",
+      "confidence": "high",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 28 02 00 00 48 8D AC 24 80 00 00 00 0F 29 B5 90 01 00 00 48 C7 85 88 01 00 00 FE FF FF FF 48 89 D7 48 89 8D 78 01 00 00",
+      "offset_note": "anchor only (strings \"Inventory\", \"SelectedInventorySlot\", \"PlayerLevel\", \"PlayerLevelProgress\"): loads \"Inventory\" into [[this+0x5F8]+0xB8] (vtable slot 51) and calls selectSlot."
+    },
+    "ExplodeComponent::readAdditionalSaveData": {
+      "kind": "function",
+      "rva": "0x4328740",
+      "confidence": "high",
+      "pattern": "56 57 48 83 EC 38 4C 89 C7 48 89 CE 48 8B 05 ?? ?? ?? ?? 48 31 E0 48 89 44 24 30 48 8D 05 ?? ?? ?? ?? 48 89 44 24 20 48 C7 44 24 28 04 00 00 00",
+      "offset_note": "(ExplodeComponent* rcx, Actor&, CompoundTag const& r8): \"Fuse\" byte -> int +0x00, \"IsFuseLit\" -> bool +0x10 (if absent/false: +0x00 = -1), \"AllowUnderwater\" -> bool +0x1C."
+    },
+    "ExplodeComponent::addAdditionalSaveData": {
+      "kind": "function",
+      "rva": "0x4328660",
+      "confidence": "high",
+      "pattern": "56 57 48 81 EC 88 00 00 00 48 89 D6 48 89 CF 44 8B 01",
+      "offset_note": "(ExplodeComponent const* rcx, CompoundTag& rdx): if int[+0x00] > 0 writes \"Fuse\" and \"IsFuseLit\"=[+0x10]; always \"AllowUnderwater\"=[+0x1C]."
+    },
+    "ExplodeDefinition::initialize": {
+      "kind": "function",
+      "rva": "0x43281E0",
+      "confidence": "medium",
+      "pattern": "55 41 57 41 56 56 57 53 48 83 EC 68 48 8D 6C 24 60 0F 29 7D F0 0F 29 75 E0 48 C7 45 D8 FE FF FF FF 4C 8B 4A 08",
+      "offset_note": "(ExplodeDefinition const* rcx, EntityContext& rdx, ExplodeComponent& r8): +0x00 = int((def.min + rand*(def.max-def.min)) * 20.0) ticks, then +0x04 = +0x00 (initial fuse), +0x08 power, +0x0C, +0x10 isFuseLit, +0x11 causesFire, +0x14 .. +0x2C copied from the definition."
+    }
+  }
+}

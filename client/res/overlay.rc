@@ -1,0 +1,7 @@
+// Overlay art built into the DLL (copies of launcher\Assets: the ParasiteGames emblem, smoke and veins; all rights reserved, see ASSETS-LICENSE.md).
+// Read by src/ui/Art.cpp with FindResource(..., RT_RCDATA).
+EMBLEM      RCDATA "emblem.png"
+SMOKE_BACK  RCDATA "smoke_back.png"
+SMOKE_FRONT RCDATA "smoke_front.png"
+VEINS_LEFT  RCDATA "veins_left.png"
+VEINS_RIGHT RCDATA "veins_right.png"

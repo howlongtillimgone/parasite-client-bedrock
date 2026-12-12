@@ -1,0 +1,119 @@
+site_name: Parasite Client
+site_description: A mod client for Minecraft Bedrock Edition on Windows. Overpowered in your own worlds, fair everywhere else.
+site_url: https://howlongtillimgone.github.io/parasite-client-bedrock/
+repo_url: https://github.com/howlongtillimgone/parasite-client-bedrock
+repo_name: parasite-client-bedrock
+edit_uri: edit/main/docs/
+exclude_docs: |
+  requirements.txt
+copyright: >-
+  Code under GPL-3.0 &middot; ParasiteGames art &copy; ParasiteGames, all rights reserved &middot;
+  Not affiliated with Mojang or Microsoft
+
+theme:
+  name: material
+  logo: assets/emblem.png
+  favicon: assets/favicon.png
+  font: false            # fonts are self-hosted (docs/assets/fonts), so the site makes no Google Fonts requests
+  palette:
+    scheme: slate
+    primary: custom
+    accent: custom
+  icon:
+    repo: fontawesome/brands/github
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - navigation.tracking
+    - search.suggest
+    - search.highlight
+    - search.share
+    - content.code.copy
+    - content.code.annotate
+    - content.tabs.link
+    - content.action.edit
+    - toc.follow
+
+extra_css:
+  - assets/stylesheets/parasite.css
+
+extra:
+  generator: false
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/howlongtillimgone/parasite-client-bedrock
+      name: Source on GitHub
+
+markdown_extensions:
+  - abbr
+  - admonition
+  - attr_list
+  - def_list
+  - footnotes
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+      permalink_title: Link to this section
+  - pymdownx.details
+  - pymdownx.highlight:
+      anchor_linenums: true
+      line_spans: __span
+      pygments_lang_class: true
+  - pymdownx.inlinehilite
+  - pymdownx.keys
+  - pymdownx.mark
+  - pymdownx.snippets
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.tasklist:
+      custom_checkbox: true
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+
+plugins:
+  - search
+
+validation:
+  omitted_files: warn
+  absolute_links: warn
+  unrecognized_links: warn
+  anchors: warn
+
+nav:
+  - Home: index.md
+  - Getting started:
+      - Install and first run: getting-started/install.md
+      - Keys and controls: getting-started/keys.md
+  - Using it:
+      - Modes and fair play: using/modes.md
+      - Feature catalogue: using/features.md
+      - The launcher: using/launcher.md
+      - The in-game menu: using/in-game-menu.md
+      - HUD, editor and effects: using/hud.md
+      - Quick Wheel: using/quick-wheel.md
+      - Profiles, keys and waypoints: using/profiles.md
+      - Server rules: using/server-rules.md
+  - Developers:
+      - Architecture: dev/architecture.md
+      - Project layout: dev/layout.md
+      - Building: dev/building.md
+      - Writing a feature: dev/writing-a-feature.md
+      - The overlay toolkit: dev/overlay.md
+      - Pipe protocol: dev/pipe-protocol.md
+      - Signatures and game updates: dev/signatures.md
+      - Testing: dev/testing.md
+  - Reference:
+      - Files and settings: reference/files.md
+      - Troubleshooting: reference/troubleshooting.md
+      - FAQ: reference/faq.md
+      - Changelog: reference/changelog.md
+      - Licence and credits: reference/licence.md

@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Documentation
+    url: https://howlongtillimgone.github.io/parasite-client-bedrock/
+    about: Install steps, every feature, troubleshooting and the FAQ.

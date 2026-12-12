@@ -1,0 +1,307 @@
+{
+  "version": "1.26.70.3",
+  "notes": "Rendering signatures for Minecraft.Windows.exe 1.26.70.3 (PE timestamp 0x6AFF85C6): freecam camera origin, block outline/overlay, hurt colour, first-person item transform and swing, dropped-item bob/spin, glint, particles, render-pass toggles, nametag mesh. Same format as sigs-1.26.70.json: function patterns start at the function's first byte; instruction patterns start at the instruction named by 'rva' (no offset needed). Read the findings (FINDINGS-4: rendering) before hooking; all of these run on the client render thread.",
+  "sigs": {
+    "Camera::getActiveCameraComponent": {
+      "kind": "function",
+      "rva": "0x1735410",
+      "confidence": "high",
+      "pattern": "55 56 57 53 48 83 EC 58 48 8D 6C 24 50 48 C7 45 00 FE FF FF FF 48 8B 01 48 8B 80 68 04 00 00",
+      "offset_note": "CameraComponent* (IClientInstance* rcx). ci->vtbl[0x468/8]() -> camera manager -> 0x1734AB0 -> active camera's MinecraftCamera::CameraComponent (0x128 bytes; +0x38 quat, +0x48 Vec3 position, +0x58 fov). May return nullptr. 10 callers, all render-side (render level prep 0xE61901, 0x5CFE730 inside preRenderUpdate, sky renderer 0x5CFFC70, editor)."
+    },
+    "GameRenderer::renderLevelPrep": {
+      "kind": "function",
+      "rva": "0xE61200",
+      "confidence": "high",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 28 06 00 00 48 8D AC 24 80 00 00 00 44 0F 29 8D 90 05 00 00",
+      "offset_note": "Virtual (vtable 0x10310A90), profiler label 'Render level prep', called every frame from 0xE60C70. rcx+0x198 = IClientInstance* (NonOwnerPointer, control byte at [rcx+0x188]); r8 = LevelRenderer (r8+0x488 = LevelRendererPlayer). Reads activeCamera+0x48 at 0xE6190C and passes it (args+0xC0) to 0x5CE21D0, which copies it to LRP+0x72C. FREECAM: pre-hook, cam = getActiveCameraComponent(*(ci**)(rcx+0x198)); write cam+0x48/+0x4C/+0x50."
+    },
+    "RenderLevelPrep.readCameraPos": {
+      "kind": "instruction",
+      "rva": "0xE6190C",
+      "confidence": "high",
+      "pattern": "F2 0F 10 40 48 F3 0F 10 48 50",
+      "offset_note": "movsd xmm0,[rax+0x48]; movss xmm1,[rax+0x50] right after the getActiveCameraComponent call at 0xE61901: the frame's camera origin source (stored to frame args +0xC0 -> LRP+0x72C)."
+    },
+    "LevelRenderer::setupFrameCamera": {
+      "kind": "function",
+      "rva": "0x5CE21D0",
+      "confidence": "high",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 78 04 00 00 48 8D AC 24 80 00 00 00 44 0F 29 BD E0 03 00 00 44 0F 29 B5 D0 03 00 00 44 0F 29 AD C0 03 00 00 44 0F 29 A5 B0 03 00 00 44 0F 29 9D A0 03 00 00 44 0F 29 95 90 03 00 00 44 0F 29 8D 80 03 00 00 44 0F 29 85 70 03 00 00 0F 29 BD 60 03 00 00 0F 29 B5 50 03 00 00 48 C7 85 48 03 00 00 FE FF FF FF 4C 89 85 28 03 00 00",
+      "offset_note": "(rcx = LevelRenderer-side object whose +0x810 has +0x488 = LRP, rdx = ScreenContext, r8 = frame args). Copies *(args+0) (12 vec4: frustum planes from 0xE66A00) to LRP+0x66C.. and args->+0xC0 Vec3 (camera pos) to LRP+0x72C (store at 0x5CE3DB5). Only writer of LRP+0x72C besides the ctor."
+    },
+    "FrameCamera::buildFrustumFromMatrixStacks": {
+      "kind": "function",
+      "rva": "0xE66A00",
+      "confidence": "medium",
+      "pattern": "55 56 57 53 48 81 EC 88 01 00 00 48 8D AC 24 80 00 00 00 44 0F 29 8D F0 00 00 00",
+      "offset_note": "(?, MatrixStacks* rdx = *(ScreenContext+0x18), out 0xC0 bytes r8). proj*view top matrices -> frustum planes (0xB9DD60). View is rotation-only (camera quat, 0x173CBA0), so the frustum follows orientation; translation is handled by subtracting LRP+0x72C."
+    },
+    "LevelRendererPlayer::renderHitSelect": {
+      "kind": "function",
+      "rva": "0x5D34070",
+      "confidence": "high",
+      "pattern": "41 57 41 56 56 57 55 53 48 83 EC 48 4D 89 CE 4C 89 C6",
+      "offset_note": "void(LRP* rcx, BaseActorRenderContext* rdx, BlockSource& r8, BlockPos const& r9 (=HitResult+0x20), bool [rsp+0x28]). block = r8->vtbl[2](r8,r9); 0x5D274E0 gate; option 0x1A1 gfx_classic_box_selection: 1 -> 0x5D30B80 (outline), else 0x5D31A80 (overlay). Called once per frame from 0xE649E1."
+    },
+    "renderHitSelect.classicOptionCheck": {
+      "kind": "instruction",
+      "rva": "0x5D34123",
+      "confidence": "high",
+      "pattern": "80 78 10 01 75 18 4C 89 74 24 20",
+      "offset_note": "cmp byte [rax+0x10],1 ; jne +0x18 (overlay). NOP the 2-byte jne at match+4 to always use the classic outline (only effect: outline instead of overlay)."
+    },
+    "LevelRendererPlayer::renderClassicOutline": {
+      "kind": "function",
+      "rva": "0x5D30B80",
+      "confidence": "high",
+      "pattern": "55 41 57 41 56 41 54 56 57 53 48 81 EC 20 02 00 00 48 8D AC 24 80 00 00 00 44 0F 29 85 90 01 00 00 0F 29 BD 80 01 00 00 0F 29 B5 70 01 00 00 48 C7 85 68 01 00 00 FE FF FF FF 4C 89 CB",
+      "offset_note": "void(LRP* rcx, BaseActorRenderContext* rdx, Block const& r8, BlockSource& r9, BlockPos const& [rsp+0x28]). ScreenContext = *(rdx+0x28). Builds 12 edges with 0x5D306F0, line half-width = 0.003/clamp(0.5*(dist-2),1,3) (0.001 beyond), colour (0,0,0,1) -> *(ScreenContext+0x30) at 0x5D31929, material LRP+0x10F0 'selection_box', draws with renderMeshImmediately 0x5DF4B80 at 0x5D31955."
+    },
+    "renderClassicOutline.colourLoad": {
+      "kind": "instruction",
+      "rva": "0x5D31929",
+      "confidence": "high",
+      "pattern": "0F 10 05 ?? ?? ?? ?? 0F 11 00 C6 40 10 01 C6 85 48 01 00 00 00",
+      "offset_note": "movups xmm0,[rip+0x10282040 (0,0,0,1)]; movups [rax],xmm0; mov byte [rax+0x10],1. rax = *(ScreenContext+0x30) (current shader colour + dirty flag). Recolour: hook renderMeshImmediately (0x5DF4B80) while inside renderHitSelect and overwrite *(float4*)(*(rcx+0x30)), or detour this 7+3+4 byte sequence."
+    },
+    "renderClassicOutline.thicknessNear": {
+      "kind": "instruction",
+      "rva": "0x5D3146D",
+      "confidence": "high",
+      "pattern": "F3 0F 10 1D ?? ?? ?? ?? F3 0F 5E DC F3 0F 10 95 58 01 00 00",
+      "offset_note": "movss xmm3,[rip -> 0x104AB5B8 = 0.003] ; divss xmm3,xmm4 (max(1,d)). Far case at 0x5D31457 uses 0x102685D4 = 0.001. Both constants are shared .rdata; prefer setting the stack float via the edge-builder hook."
+    },
+    "OutlineEdgeBuilder": {
+      "kind": "function",
+      "rva": "0x5D306F0",
+      "confidence": "high",
+      "pattern": "56 57 53 48 81 EC 10 01 00 00 44 0F 29 BC 24 00 01 00 00 44 0F 29 B4 24 F0 00 00 00 44 0F 29 AC 24 E0 00 00 00 44 0F 29 A4 24 D0 00 00 00 44 0F 29 9C 24 C0 00 00 00 44 0F 29 94 24 B0 00 00 00 44 0F 29 8C 24 A0 00 00 00 44 0F 29 84 24 90 00 00 00 0F 29 BC 24 80 00 00 00 0F 29 74 24 70 4C 89 C6",
+      "offset_note": "lambda(ctx* rcx, Vec3 const& a rdx, Vec3 const& b r8): emits one edge quad into the Tessellator (*(ctx+0) ; vertex = 0x2211EC0). ctx+0x10 -> camera pos, ctx+0x18 -> float half-width (read at 0x5D30929). Thickness: in a pre-hook write an absolute value to **(float**)(rcx+0x18) (called 12x per frame with the same pointer, so don't multiply)."
+    },
+    "LevelRendererPlayer::renderOverlaySelection": {
+      "kind": "function",
+      "rva": "0x5D31A80",
+      "confidence": "high",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 38 06 00 00 48 8D AC 24 80 00 00 00 48 C7 85 B0 05 00 00 FE FF FF FF 4C 89 8D 98 05 00 00",
+      "offset_note": "void(LRP* rcx, BaseActorRenderContext* rdx, BlockSource& r8, Block const& r9, BlockPos const& [rsp+0x28], bool [rsp+0x30], bool [rsp+0x38]). Default (non-classic) highlight. Colour (0.65,0.65,0.65,1) or (1,1,1,1) -> *(ScreenContext+0x30) at 0x5D31BA3; material LRP+0x1090 selection_overlay / +0x10A0 _opaque / +0x10B0 _double_sided (copied to a local MaterialPtr); draw via renderMeshImmediately 0x5DF51D0 at 0x5D32526. Block entities go through FrameBuilder insert<RenderBlockSelectionOverlayBlockEntityDescription> 0x5D31A80->0x5D32xxx (materials +0x1070/+0x1080)."
+    },
+    "renderOverlaySelection.colourSelect": {
+      "kind": "instruction",
+      "rva": "0x5D31B8B",
+      "confidence": "high",
+      "pattern": "49 8B 4E 30 3C 02 75 09",
+      "offset_note": "mov rcx,[r14+0x30]; cmp al,2; jne; movups xmm0,[1,1,1,1]; jmp; movaps xmm0,[0.65 grey 0x104F2330]; movups [rcx],xmm0; mov byte [rcx+0x10],1 (store at match+0x18)."
+    },
+    "MeshHelpers::renderMeshImmediately(lambda)": {
+      "kind": "function",
+      "rva": "0x5DF4B80",
+      "confidence": "high",
+      "pattern": "55 41 57 41 56 41 54 56 57 53 48 81 EC 40 04 00 00 48 8D AC 24 80 00 00 00 48 C7 85 B8 03 00 00 FE FF FF FF 80 BA 55 02 00 00 00",
+      "offset_note": "(ScreenContext* rcx, Tessellator* rdx, MaterialPtr const* r8, fn r9). Label 'RenderMeshImmediately'. 19 callers. Reads the current colour from *(rcx+0x30)."
+    },
+    "MeshHelpers::renderMeshImmediately": {
+      "kind": "function",
+      "rva": "0x5DF51D0",
+      "confidence": "high",
+      "pattern": "55 41 56 56 57 53 48 81 EC 40 04 00 00 48 8D AC 24 80 00 00 00 48 C7 85 B8 03 00 00 FE FF FF FF 80 BA 55 02 00 00 00 0F 85 ?? ?? ?? ?? 4D 89 CE 48 89 D6 48 89 CF 4C 89 C3 E8",
+      "offset_note": "(ScreenContext* rcx, Tessellator* rdx, MaterialPtr const* r8, ... r9, [rsp+0x20]). Label 'RenderMeshImmediately'. 75 callers; the overlay highlight call is at 0x5D32526."
+    },
+    "ActorRenderDispatcher::renderBatched": {
+      "kind": "function",
+      "rva": "0x5F52510",
+      "confidence": "medium",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 28 05 00 00 48 8D AC 24 80 00 00 00 44 0F 29 BD 90 04 00 00 44 0F 29 B5 80 04 00 00 44 0F 29 AD 70 04 00 00 44 0F 29 A5 60 04 00 00 44 0F 29 9D 50 04 00 00 44 0F 29 95 40 04 00 00 44 0F 29 8D 30 04 00 00 44 0F 29 85 20 04 00 00 0F 29 BD 10 04 00 00 0F 29 B5 00 04 00 00 48 C7 85 F8 03 00 00 FE FF FF FF 48 8B 71 18",
+      "offset_note": "Huge batched-actor setup (13911 insns) called from LevelRendererCamera::render (0x5D04861, 'Render entities'). Reads hurtTime **(int**)(actor+0x460) at 0x5F569E7 and later fills per-actor overlay colour slots; default hurt colour (1,0,0,0.25) loaded at 0x5F5D872 and stored at 0x5F5DB68."
+    },
+    "HurtColour.defaultLoad": {
+      "kind": "instruction",
+      "rva": "0x5F5D872",
+      "confidence": "high",
+      "pattern": "0F 28 35 ?? ?? ?? ?? 0F 28 3D ?? ?? ?? ?? EB 32",
+      "offset_note": "movaps xmm6,[rip -> 0x10312A20 = (1,0,0,0.25)] ; movaps xmm7,[rip -> 0x103CF000 = (1,1,1,0.15)]. xmm6 is stored as the actor overlay colour at 0x5F5DB68 when the render controller uses the default is_hurt_color. Recolour: detour here (load your vec4 into xmm6) or patch the disp32 to a 16-byte buffer within +-2 GB."
+    },
+    "HurtColour.store": {
+      "kind": "instruction",
+      "rva": "0x5F5DB68",
+      "confidence": "high",
+      "pattern": "0F 11 32 44 89 C2 80 CA 02",
+      "offset_note": "movups [rdx],xmm6 ; rdx = per-actor overlay colour slot. Taken when flag cl&1 (hurt, default colour); cl&2 copies a render-controller-provided constant instead (0x5F5DB14..0x5F5DB4E)."
+    },
+    "HurtColour.hurtTimeRead": {
+      "kind": "instruction",
+      "rva": "0x5F569E7",
+      "confidence": "medium",
+      "pattern": "48 8B 86 60 04 00 00 8B 38",
+      "offset_note": "mov rax,[rsi+0x460]; mov edi,[rax] (hurtTime); actor->vtbl[0x330/8](); feeds the per-actor hurt flag bits (r12b/r13b)."
+    },
+    "RenderController::compileColours(DDRV2)": {
+      "kind": "function",
+      "rva": "0x5F21810",
+      "confidence": "medium",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 28 04 00 00 48 8D AC 24 80 00 00 00 0F 29 BD 90 03 00 00 0F 29 B5 80 03 00 00 48 C7 85 78 03 00 00 FE FF FF FF 4C 89 CB",
+      "offset_note": "Classifies render-controller expressions for the data-driven renderer v2 via 0x5F20080 (default floats passed at [rsp+0x20]): is_hurt_color RC+0x1C8/+0x1D8/+0x1E8/+0x1F8 with defaults 1,0,0,0.25 (0x5F24869..0x5F2493C), on_fire_color RC+0x188.., overlay_color RC+0x148.., color RC+0x108.."
+    },
+    "ItemInHandRenderer::render": {
+      "kind": "function",
+      "rva": "0x5CB4260",
+      "confidence": "high",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 68 02 00 00 48 8D AC 24 80 00 00 00 44 0F 29 A5 D0 01 00 00 44 0F 29 9D C0 01 00 00 44 0F 29 95 B0 01 00 00 44 0F 29 8D A0 01 00 00 44 0F 29 85 90 01 00 00 0F 29 BD 80 01 00 00 0F 29 B5 70 01 00 00 48 C7 85 68 01 00 00 FE FF FF FF 44 88 8D FF 00 00 00",
+      "offset_note": "void(ItemInHandRenderer* rcx, BaseActorRenderContext* rdx, Player* r8, u8 r9b=0x21). Called only from 0xE69750 (first-person hand pass 0xE68BC0). Builds the hand/item transform on the world matrix stack (*(*(ctx+0x28)+0x18)+0x40): equip/swing math on the top matrix (r15) around 0x5CB7FB7..0x5CB8250, then renderItem at 0x5CB907C."
+    },
+    "ItemInHandRenderer::render.mainHandSwing": {
+      "kind": "instruction",
+      "rva": "0x5CB7FCD",
+      "confidence": "high",
+      "pattern": "F3 0F 10 83 44 04 00 00",
+      "offset_note": "movss xmm0,[rbx+0x444] (Mob attackAnim) ; movss xmm1,[rbx+0x490] (previous) -> swing = prev + a*wrap01(cur-prev), only if Mob+0x475 (swinging) and Mob+0x474 == 0 (main hand). Offhand variant at 0x5CB6BEE."
+    },
+    "ItemInHandRenderer::renderItem": {
+      "kind": "function",
+      "rva": "0x5CA4D80",
+      "confidence": "high",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 18 02 00 00 48 8D AC 24 80 00 00 00 44 0F 29 95 80 01 00 00 44 0F 29 8D 70 01 00 00 44 0F 29 85 60 01 00 00 0F 29 BD 50 01 00 00 0F 29 B5 40 01 00 00 48 C7 85 38 01 00 00 FE FF FF FF 4C 89 CE",
+      "offset_note": "void(ItemInHandRenderer* rcx, BaseActorRenderContext* rdx, Actor* r8, ItemStack const* r9, bool [rsp+0x28], bool [rsp+0x30], bool [rsp+0x38], bool [rsp+0x40]). 11 callers: first-person (0x5CB907C), item entities (via 0x5EEE300), mobs holding items. The transform is the world-matrix-stack top at call time: VIEW MODEL = post-multiply translate/rotate/scale on the top when r8 == local player and the return address is 0x5CB9081; restore after."
+    },
+    "GameRenderer::renderItemInHandPass": {
+      "kind": "function",
+      "rva": "0xE68BC0",
+      "confidence": "medium",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 88 01 00 00 48 8D AC 24 80 00 00 00 44 0F 29 9D F0 00 00 00 44 0F 29 95 E0 00 00 00 44 0F 29 8D D0 00 00 00 44 0F 29 85 C0 00 00 00 0F 29 BD B0 00 00 00 0F 29 B5 A0 00 00 00 48 C7 85 98 00 00 00 FE FF FF FF 4D 89 C5",
+      "offset_note": "First-person objects pass: getFov(lrp,a,false) at 0xE68D8D (hand FOV), hand sway from Actor+0x258 rotation deltas, 'variable.bob_animation', then ItemInHandRenderer::render at 0xE69750."
+    },
+    "MatrixStack::push": {
+      "kind": "function",
+      "rva": "0x4B52DC0",
+      "confidence": "high",
+      "pattern": "41 57 41 56 56 57 53 48 83 EC 20 48 89 D7 48 89 CE 48 8B 59 10 48 8B 41 20 48 8D 48 01 48 39 CB 77 15 BA 01 00 00 00 48 89 F1 E8 ?? ?? ?? ?? 48 8B 5E 10 48 8B 46 20 48 FF CB 4C 8B 76 18 49 21 DE 4C 89 76 18 49 01 C6 4C 21 F3 48 8B 46 08 48 8B 04 D8 48 85 C0 75 3C 48 8B 0D ?? ?? ?? ?? 48 8B 01 48 8B 40 08 BA 40 00 00 00",
+      "offset_note": "(MatrixStack* rcx, Matrix const* top rdx). Stack layout: +0x08 deque map, +0x10 map size (pow2), +0x18 offset, +0x20 size, +0x38 dirty byte; top = map[(off+size-1)&(mapsize-1)] (64-byte column-major mat4, translation at +0x30). MatrixStacks object = *(ScreenContext+0x18): stack0 +0x00, world +0x40, stack2 +0x80."
+    },
+    "Mob::getCurrentSwingDuration": {
+      "kind": "function",
+      "rva": "0x377EFD0",
+      "confidence": "high",
+      "pattern": "56 57 53 48 83 EC 20 89 D3 48 89 CE BA 03 00 00 00",
+      "offset_note": "int(Mob* rcx, bool offhand dl). Base = item vtbl+0x160 (default 6 ticks); haste (effect 3) / conduit power (26) subtract level+1; mining fatigue (4) adds 2*amp+2. 16 callers incl. Mob::updateAttackAnim 0x3782B20, LocalPlayer::updateAttackAnim 0x20653D0, Mob::swing 0x37866A0, LocalPlayer::swing 0x2066CF0, molang query.modified_swing_duration 0x302C690. SWING SPEED (visual): return a custom value only when rcx == local player and the return address is in 0x20653D0 (attackAnim update)."
+    },
+    "Mob::updateAttackAnim": {
+      "kind": "function",
+      "rva": "0x3782B20",
+      "confidence": "high",
+      "pattern": "56 48 83 EC 20 80 B9 75 04 00 00 00 74 3B FF 81 48 04 00 00 0F B6 91 74 04 00 00 48 89 CE E8 ?? ?? ?? ?? 48 89 F1 8B 96 48 04 00 00 39 C2 7D 12 85 C0 74 1F F3 0F 2A C2 F3 0F 2A C8 F3 0F 5E C1 EB 14 C6 81 75 04 00 00 00 C7 81 48 04 00 00 00 00 00 00 0F 57 C0 F3 0F 11 81 44 04 00 00 48 83 C4 20 5E E9 ?? ?? ?? ?? CC CC CC CC CC CC CC CC 55",
+      "offset_note": "virtual (Mob vtables 0x10279878 ...). if Mob+0x475: ++Mob+0x448 (swingTime); d = getCurrentSwingDuration(this, Mob+0x474); attackAnim Mob+0x444 = swingTime/d; end when swingTime >= d. Previous value copied to Mob+0x490 in baseTick 0x377E2C0."
+    },
+    "LocalPlayer::updateAttackAnim": {
+      "kind": "function",
+      "rva": "0x20653D0",
+      "confidence": "high",
+      "pattern": "56 48 83 EC 20 48 89 CE E8 ?? ?? ?? ?? 80 BE 75 04 00 00 00",
+      "offset_note": "LocalPlayer override (vtable 0x10381D98) of updateAttackAnim; same math as 0x3782B20 after 0x337E2A0."
+    },
+    "ItemActorRenderer::render": {
+      "kind": "function",
+      "rva": "0x5EEE710",
+      "confidence": "high",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC E8 01 00 00 48 8D AC 24 80 00 00 00 44 0F 29 95 50 01 00 00",
+      "offset_note": "virtual (vtable 0x104FBAC0). Dropped item entity: t=(age ItemActor+0x480 + a)*0.05; bob y = 0.1*sin(2t + bobOffs ItemActor+0x48C)+0.1 (+0.2 for flat items) as translate on the world-matrix top (0x5EEEC28); spin = max(t-0.025,0) rad around +Y via glm rotate 0xED6E60 at 0x5EEEC94; then 0x5EEE300 -> renderItem per stack copy."
+    },
+    "ItemActorRenderer::renderStackCopy": {
+      "kind": "function",
+      "rva": "0x5EEE300",
+      "confidence": "medium",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC B8 00 00 00 48 8D AC 24 80 00 00 00 0F 29 7D 20 0F 29 75 10 48 C7 45 08 FE FF FF FF 4C 89 C3 48 89 D6",
+      "offset_note": "Called twice from 0x5EEE710 (0x5EEF7EA, 0x5EEFD3D); calls ItemInHandRenderer::renderItem with the item entity as Actor*."
+    },
+    "ItemActorRenderer.spinRotate": {
+      "kind": "instruction",
+      "rva": "0x5EEEC52",
+      "confidence": "high",
+      "pattern": "F3 0F 58 3D ?? ?? ?? ?? F3 0F 5F F8",
+      "offset_note": "addss xmm7,[-0.025]; maxss; mulss [57.2958]; addss xmm1 (+0x4A0 extra yaw); ... mulss [0.01745]; call rotate (0x5EEEC94). Replace the angle here or override the world-matrix top in the renderItem hook."
+    },
+    "GlintColour.legacyWrite": {
+      "kind": "instruction",
+      "rva": "0x48CC354",
+      "confidence": "low",
+      "pattern": "F2 0F 10 87 9C 00 00 00 0F 11 85 E0 0A 00 00",
+      "offset_note": "Legacy actor frame extractor 0x48CBBF0: movsd xmm0,[rdi+0x9C] -> uniform 'GlintColor' (only 2 floats). Shader use of the value is unknown statically; probably strength/speed, not RGB."
+    },
+    "GlintColour.batchedWrite": {
+      "kind": "instruction",
+      "rva": "0x48D63F7",
+      "confidence": "low",
+      "pattern": "44 0F 29 9D B0 04 00 00 49 8B 47 38",
+      "offset_note": "Batched actor extractor 0x48D3C10: movaps [rbp+0x4B0],xmm11 -> 'GlintColor' uniform; xmm11 = (1,1,0,0) from 0x100FCFA0 set at 0x48D52CC."
+    },
+    "ParticleListener::addParticle": {
+      "kind": "function",
+      "rva": "0x386BB20",
+      "confidence": "high",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 48 01 00 00 48 8D AC 24 80 00 00 00 0F 29 BD B0 00 00 00 0F 29 B5 A0 00 00 00 48 C7 85 98 00 00 00 FE FF FF FF 48 8B 71 20",
+      "offset_note": "Client particle LevelListener vtable 0x1043C7D0 slot 4. void*(this rcx, ParticleType edx (1..0x68), Vec3 const& pos r8, Vec3 const& dir r9, int data [rsp+0x28], ...). Jump table per type; many types forward to the data-driven engine (0x3829760). Hide: return 0 without calling; multiply: call the original N times."
+    },
+    "ParticleSystemEngine::addEmitter": {
+      "kind": "function",
+      "rva": "0x3863EB0",
+      "confidence": "high",
+      "pattern": "55 41 56 56 57 53 48 81 EC 90 00 00 00 48 8D AC 24 80 00 00 00 48 C7 45 08 FE FF FF FF 4C 89 CF 48 89 D6",
+      "offset_note": "(engine* rcx, EmitterHandle* out rdx, effect name r8, Transform* r9, MolangVariableMap&& [rsp+0x28]). Looks the effect up via [rcx+0xC8] (0x38528B0) and creates the emitter (0x3868F30). Every data-driven particle effect on the client (crit hits 0x381DE30, totem, spawnParticleEffect wrapper 0x3830110, ...)."
+    },
+    "ParticleSystemEngine::spawnParticleEffect": {
+      "kind": "function",
+      "rva": "0x3830110",
+      "confidence": "medium",
+      "pattern": "55 56 57 48 81 EC B0 00 00 00 48 8D AC 24 80 00 00 00 48 C7 45 28 FE FF FF FF 48 89 D6 48 8B 45 70",
+      "offset_note": "Wrapper with 10 callers: builds an identity-rotation transform at Vec3 r9 and calls addEmitter 0x3863EB0."
+    },
+    "LevelRendererCamera::render": {
+      "kind": "function",
+      "rva": "0x5CFFC70",
+      "confidence": "high",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 68 0B 00 00 48 8D AC 24 80 00 00 00 44 0F 29 BD D0 0A 00 00",
+      "offset_note": "virtual (LRP vtable 0x104F32F0 slot 29 = +0xE8; also 0x104F2B78, 0x104F31A8, 0x104F3668). Main world pass with 'Level renderer camera - Render ...' labels. Reads dev bool options 0x114 terrain, 0x115 entities, 0x116, 0x117 particles, 0x118 sky, 0x119 weather (0x5D00959..0x5D00B63). Calls sky 0x5CF27F0 (0x5D04F90), batched actors 0x32FA290 (0x5D04786), actor dispatcher 0x5F52510 (0x5D04861), particles 0x3865280 (0x5D070D9), weather 0x5DF20A0 (x3)."
+    },
+    "LevelRendererCamera::renderSky": {
+      "kind": "function",
+      "rva": "0x5CF27F0",
+      "confidence": "high",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 38 04 00 00 48 8D AC 24 80 00 00 00 44 0F 29 BD A0 03 00 00 44 0F 29 B5 90 03 00 00 44 0F 29 AD 80 03 00 00 44 0F 29 A5 70 03 00 00 44 0F 29 9D 60 03 00 00 44 0F 29 95 50 03 00 00 44 0F 29 8D 40 03 00 00 44 0F 29 85 30 03 00 00 66 0F 7F BD 20 03 00 00",
+      "offset_note": "Only caller 0x5D04F90, gated by dev option 0x118. Inserts RenderSkyDescription/RenderStarsDescription/RenderEndSkyDescription/RenderCelestialBodyDescription (sun, moon) into the FrameBuilder. Skip = no sky, sun, moon, stars."
+    },
+    "WeatherRenderer::render": {
+      "kind": "function",
+      "rva": "0x5DF20A0",
+      "confidence": "high",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 38 04 00 00 48 8D AC 24 80 00 00 00 44 0F 29 BD A0 03 00 00 44 0F 29 B5 90 03 00 00 44 0F 29 AD 80 03 00 00 44 0F 29 A5 70 03 00 00 44 0F 29 9D 60 03 00 00 44 0F 29 95 50 03 00 00 44 0F 29 8D 40 03 00 00 44 0F 29 85 30 03 00 00 0F 29 BD 20 03 00 00",
+      "offset_note": "Called 3x from LevelRendererCamera::render; inserts RenderWeatherDescription (0x5DF3940). Skip = no rain/snow drawn."
+    },
+    "ParticleRenderer::render(new)": {
+      "kind": "function",
+      "rva": "0x3865280",
+      "confidence": "medium",
+      "pattern": "41 57 41 56 41 55 41 54 56 57 55 53 48 83 EC 58 4C 89 4C 24 28 4C 89 C7 48 89 D3",
+      "offset_note": "Called from 0x5D070D9; -> 0x38653C0 ('Particle Tesselator Mesh', insert<RenderParticleDescription>)."
+    },
+    "ParticleRenderer::render(old)": {
+      "kind": "function",
+      "rva": "0x3831570",
+      "confidence": "medium",
+      "pattern": "55 41 56 56 57 53 48 81 EC 80 00 00 00 48 8D AC 24 80 00 00 00 48 C7 45 F8 FE FF FF FF 4C 89 C6 49 89 D6",
+      "offset_note": "Called from the second world-render path 0x5D27C00 (0x5D298EC); -> 0x38316D0 ('Particle Mesh')."
+    },
+    "BatchedActorRenderer::render": {
+      "kind": "function",
+      "rva": "0x32FA290",
+      "confidence": "medium",
+      "pattern": "55 41 57 41 56 41 54 56 57 53 48 81 EC F0 01 00 00 48 8D AC 24 80 00 00 00 48 C7 85 68 01 00 00 FE FF FF FF 48 89 D6 4D 85 C9",
+      "offset_note": "Called from 0x5D04786; inserts RenderBatchActorDescription (0x32FE790)."
+    },
+    "NameTagRender::insertMesh": {
+      "kind": "function",
+      "rva": "0x365DE60",
+      "confidence": "high",
+      "pattern": "55 41 56 56 57 53 48 81 EC C0 01 00 00 48 8D AC 24 80 00 00 00 48 C7 85 38 01 00 00 FE FF FF FF 4C 89 CF 4C 89 C3 48 89 D6 49 89 CE 4C 89 C1",
+      "offset_note": "(ScreenContext* rcx, ? rdx, MaterialPtr r8, shared_ptr<Mesh>* r9). Called twice from NameTagRender::renderOne 0x365E1E0 with r9 = &obj+0x20 (pre-built text mesh). Copies the world-matrix top and inserts RenderNametagDescription."
+    }
+  }
+}

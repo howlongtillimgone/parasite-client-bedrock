@@ -1,0 +1,58 @@
+name: Bug report
+description: Something doesn't work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Please check the [troubleshooting page](https://howlongtillimgone.github.io/parasite-client-bedrock/reference/troubleshooting/) first.
+        **Before pasting logs, remove your gamertag and anything else personal.**
+  - type: input
+    id: game-version
+    attributes:
+      label: Minecraft version
+      description: Shown in the launcher's Home page and the in-game menu footer.
+      placeholder: 1.26.70.3
+    validations:
+      required: true
+  - type: input
+    id: client-version
+    attributes:
+      label: Parasite Client version or commit
+      placeholder: v0.1.0 or a commit hash
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Mode shown on the badge
+      options: [SINGLE-PLAYER, HOSTED, SERVER, Not in a world]
+    validations:
+      required: true
+  - type: dropdown
+    id: renderer
+    attributes:
+      label: Renderer (in-game menu footer)
+      options: [Direct3D 12, Direct3D 11, Don't know]
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Join a single-player world
+        2. Switch on ...
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Relevant log lines
+      description: From data\logs\client.log or launcher.log. Remove your gamertag first.
+      render: text

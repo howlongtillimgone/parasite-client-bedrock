@@ -1,0 +1,426 @@
+{
+  "version": "1.26.70.3",
+  "notes": "Gameplay round (FINDINGS-4: gameplay): placing, item use/eating, server-side container edits, destroy speed, knockback, status flags, player list. RVAs are for Minecraft.Windows.exe 1.26.70.3 (PE timestamp 0x6AFF85C6). Function patterns start at the function's first byte; instruction patterns start at the named instruction and pin the offsets in offset_note. entt_assure entries resolve via `BA <fnv1a32(type)> E8 <rel32>`.",
+  "sigs": {
+    "GameMode::continueBuildBlock": {
+      "kind": "function",
+      "rva": "0x3A77900",
+      "confidence": "high",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 28 01 00 00 48 8D AC 24 80 00 00 00 44 0F 29 85 90 00 00 00 0F 29 BD 80 00 00 00 0F 29 75 70 48 C7 45 68 FE FF FF FF 45 89 CE",
+      "offset_note": "GameMode vtable slot 7 (+0x38), base 0x10447940 (SurvivalMode 0x104479E0 does not override it). bool(GameMode*, BlockPos const& rdx, u8 face r8b, u8 hand r9b (0 main, 1 offhand), float delayScale [rsp+0x28]). Repeat delay in ms = {200 default, 300 if gm+0x42, 900/sqrt(speed) capped 180 when moving, floor 100 except touch/creative} * delayScale; builds via vtbl slot 6 (isSimTick=1) when *(i64*)(gm+0x88) + delay*1e6 < steady_clock ns. Fast place: write 0 to gm+0x88 before calling the original."
+    },
+    "GameMode::useItemOn": {
+      "kind": "function",
+      "rva": "0x3A78840",
+      "confidence": "high",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 58 05 00 00 48 8D AC 24 80 00 00 00 48 C7 85 D0 04 00 00 FE FF FF FF 4C 89 CF",
+      "offset_note": "GameMode vtable slot 13 (+0x68) base; SurvivalMode override 0x3A7B9A0 forwards. InteractionResult*(GameMode*, InteractionResult* out rdx (byte: bit0 success, bit1 swing), ItemStack& item r8, BlockPos const& clicked r9, u8 face [+0x28], Vec3 const& clickPosAbsolute [+0x30], u8 hand [+0x38], Block const* expected (nullable) [+0x40], bool isFirstEvent [+0x48]). Modifies item in place (count--). Server path = ItemUseInventoryTransaction::handle -> adapter slot 15."
+    },
+    "GameMode::useItem": {
+      "kind": "function",
+      "rva": "0x3A79BC0",
+      "confidence": "high",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 08 01 00 00 48 8D AC 24 80 00 00 00 48 C7 85 80 00 00 00 FE FF FF FF 45 89 CE 4D 89 C7",
+      "offset_note": "non-virtual top-level click-air use: (GameMode*, {int result; bool changed}* out rdx, ItemStack& r8, u8 hand r9b). Builds an ItemUseInventoryTransaction(ClickAir), runs lambda 0x3A7DEA0 = vtbl slot 11 then writes the result back with Player vtbl 76/78; sends the transaction only on the client. Reached on the server via adapter vtable 0x103E3FF0 slot 13."
+    },
+    "GameMode::baseUseItem": {
+      "kind": "function",
+      "rva": "0x3A79FD0",
+      "confidence": "medium",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 38 03 00 00 48 8D AC 24 80 00 00 00 48 C7 85 B0 02 00 00 FE FF FF FF 44 88 8D AF 02 00 00",
+      "offset_note": "GameMode vtable slot 11 (+0x58): (GameMode*, {int result; bool itemChanged @+4}* out rdx, ItemStack& r8, u8 hand r9b) -> ItemStack::use 0x324E4E0 -> Item vtbl slot 80. Name is ours."
+    },
+    "GameMode::releaseUsingItem": {
+      "kind": "function",
+      "rva": "0x3A7AB40",
+      "confidence": "medium",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 08 01 00 00 48 8D AC 24 80 00 00 00 48 C7 85 80 00 00 00 FE FF FF FF 48 89 CE 48 8B 51 08",
+      "offset_note": "GameMode vtable slot 16 (+0x80): void(GameMode*). Reads Player+0x808 (item-in-use container id, 0x77 = offhand) and PlayerInventory+0x10; lambda 0x3A7E330 calls Player::releaseUsingItem 0x337B760."
+    },
+    "GameMode::buildBlock.lambda": {
+      "kind": "function",
+      "rva": "0x3A7CD20",
+      "confidence": "high",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC A8 02 00 00 48 8D AC 24 80 00 00 00 48 C7 85 20 02 00 00 FE FF FF FF 48 89 CB 48 8B 39",
+      "offset_note": "lambda run by buildBlock (slot 6): picks the hand stack, gets Level hit result (Level vtbl +0xA78/+0xA80), calls vtbl slot 13 useItemOn at 0x3A7D3DB. Capture block: +0 GameMode**, +8 txn**, +0x10 bool* result, +0x18 BlockPos*, +0x20 face, +0x21 triggerType (1 input, 2 sim tick), +0x22 hand."
+    },
+    "Player::startUsingItem": {
+      "kind": "function",
+      "rva": "0x337B080",
+      "confidence": "high",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC B8 02 00 00 48 8D AC 24 80 00 00 00 48 C7 85 30 02 00 00 FE FF FF FF 80 7A 23 01",
+      "offset_note": "void(Player*, ItemStack const& rdx, int durationTicks r8d, u8 hand r9b (0 main, 1 offhand, 2 none)). Stores the stack at Player+0x770 (ItemStack, 0x98), container id at +0x808 (0 or 0x77), slot at +0x80C (selected slot from PlayerInventory+0x10). 22 callers (food, bow, shield ...)."
+    },
+    "Player::stopUsingItem": {
+      "kind": "function",
+      "rva": "0x337A930",
+      "confidence": "high",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC A8 02 00 00 48 8D AC 24 80 00 00 00 48 C7 85 20 02 00 00 FE FF FF FF 48 89 CE 48 8D 91 70 07 00 00",
+      "offset_note": "void(Player*). Copies Player+0x770 then clears the item-in-use state (12 callers incl. completeUsingItem and releaseUsingItem)."
+    },
+    "Player::completeUsingItem": {
+      "kind": "function",
+      "rva": "0x3379E00",
+      "confidence": "high",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 88 03 00 00 48 8D AC 24 80 00 00 00 48 C7 85 00 03 00 00 FE FF FF FF 48 89 CE 8B 05",
+      "offset_note": "void(Player*). Called from Player vtbl slot 24 tick when the use duration ends. Runs lambda 0x339F080 -> Item vtbl slot 85 (+0x2A8) useTimeDepleted(ItemStack&, Level*, Player*) (eats/drinks, count--), writes the stack back, sends CompletedUsingItemPacket (vtable 0x105FAA40)."
+    },
+    "Player::releaseUsingItem": {
+      "kind": "function",
+      "rva": "0x337B760",
+      "confidence": "medium",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 78 04 00 00 48 8D AC 24 80 00 00 00 0F 29 B5 E0 03 00 00 48 C7 85 D8 03 00 00 FE FF FF FF 48 89 CE 48 8D B9 70 07 00 00",
+      "offset_note": "void(Player*). Only caller is the GameMode::releaseUsingItem lambda 0x3A7E330. Copies Player+0x770 (bow release etc.)."
+    },
+    "Player::setSelectedItem": {
+      "kind": "function",
+      "rva": "0x3390620",
+      "confidence": "high",
+      "pattern": "55 41 57 41 56 41 54 56 57 53 48 81 EC B0 03 00 00 48 8D AC 24 80 00 00 00 48 C7 85 28 03 00 00 FE FF FF FF 48 89 D6",
+      "offset_note": "Actor/Player vtable slot 76 (+0x260), same in all Player vtables. void(Player*, ItemStack const&). Ends with Inventory->vtbl[12](inv, *(PlayerInventory+0x10), item) i.e. Container::setItem on the selected hotbar slot."
+    },
+    "Player::setOffhandSlot": {
+      "kind": "function",
+      "rva": "0x3397670",
+      "confidence": "high",
+      "pattern": "55 41 56 56 57 53 48 81 EC 40 02 00 00 48 8D AC 24 80 00 00 00 48 C7 85 B8 01 00 00 FE FF FF FF 48 89 D6 48 89 CF",
+      "offset_note": "vtable slot 78 (+0x270) of Player 0x103E6280. void(Player*, ItemStack const&). Records an InventoryAction (container 0x77) unless a transaction is open, then writes hand container slot 1 (0x1BCB6E0)."
+    },
+    "ServerPlayer::setOffhandSlot": {
+      "kind": "function",
+      "rva": "0x2070660",
+      "confidence": "high",
+      "pattern": "55 56 48 81 EC E8 00 00 00 48 8D AC 24 80 00 00 00 48 C7 45 60 FE FF FF FF 48 89 CE E8",
+      "offset_note": "ServerPlayer vtable 0x10381900 slot 78 (also SimulatedPlayer 0x103A3F00). Calls Player::setOffhandSlot then builds InventoryContentPacket(0x77) and sends it via Level vtbl +0xA40 packet sender -> client sees the offhand change."
+    },
+    "Player::setArmor": {
+      "kind": "function",
+      "rva": "0x3397560",
+      "confidence": "high",
+      "pattern": "55 41 57 41 56 56 57 53 48 81 EC 48 02 00 00 48 8D AC 24 80 00 00 00 48 C7 85 C0 01 00 00 FE FF FF FF 4C 89 C6",
+      "offset_note": "vtable slot 71 (+0x238). void(Player*, ArmorSlot edx (0 head,1 chest,2 legs,3 feet,4 body), ItemStack const& r8). Records InventoryAction (container 0x78) then Mob::setArmor 0x1BCACE0."
+    },
+    "ServerPlayer::setArmor": {
+      "kind": "function",
+      "rva": "0x2070040",
+      "confidence": "high",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 68 04 00 00 48 8D AC 24 80 00 00 00 48 C7 85 E0 03 00 00 FE FF FF FF 4C 89 C3 89 D7",
+      "offset_note": "ServerPlayer vtable slot 71. Calls Player::setArmor + equip events; no packet seen here: follow with ServerPlayer::sendArmor(1<<slot) or sendInventory."
+    },
+    "ServerPlayer::sendInventory": {
+      "kind": "function",
+      "rva": "0x206C850",
+      "confidence": "high",
+      "pattern": "55 56 57 53 48 81 EC 38 04 00 00 48 8D AC 24 80 00 00 00 48 C7 85 B0 03 00 00 FE FF FF FF 88 D3",
+      "offset_note": "ServerPlayer vtable slot 165 (+0x528). void(ServerPlayer*, bool selectSlot dl). Sends InventoryContentPacket for containers 0 (inventory), 0x78 (armour), 0x7C (UI), 0x77 (offhand) then PlayerHotbarPacket(selected slot, container 0, selectSlot). Full resync after server-side container edits."
+    },
+    "ServerPlayer::sendArmor": {
+      "kind": "function",
+      "rva": "0x2068700",
+      "confidence": "high",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 78 04 00 00 48 8D AC 24 80 00 00 00 48 C7 85 F0 03 00 00 FE FF FF FF 85 D2 0F 84",
+      "offset_note": "ServerPlayer vtable slot 159 (+0x4F8). void(ServerPlayer*, u32 bitmask edx): for each set bit < 5 sends InventorySlotPacket(container 0x78, slot, armour item)."
+    },
+    "Inventory::setItem": {
+      "kind": "function",
+      "rva": "0x3550B10",
+      "confidence": "high",
+      "pattern": "48 8B 01 48 8B 40 68 4C 8B 15 ?? ?? ?? ?? 45 31 C9 49 FF E2 CC CC",
+      "offset_note": "Inventory/FillingContainer vtable slot 12 (+0x60) thunk: jmp vtbl[13](this, slot, item, forceBalanced=0). Pattern includes the two int3 bytes that follow."
+    },
+    "Inventory::setItemWithForceBalance": {
+      "kind": "function",
+      "rva": "0x3550B30",
+      "confidence": "high",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 78 04 00 00 48 8D AC 24 80 00 00 00 48 C7 85 F0 03 00 00 FE FF FF FF 85 D2 0F 88",
+      "offset_note": "Inventory vtable 0x103EEE30 slot 13 (+0x68). void(Inventory*, int slot, ItemStack const&, bool). Server side: before-change event check (0x3C3B390), then FillingContainer::setItemWithForceBalance which notifies listeners. Owner Player* at +0x1B0."
+    },
+    "FillingContainer::setItemWithForceBalance": {
+      "kind": "function",
+      "rva": "0x3C33B30",
+      "confidence": "high",
+      "pattern": "41 57 41 56 41 55 41 54 56 57 55 53 48 83 EC 58 48 8B 05 ?? ?? ?? ?? 48 31 E0 48 89 44 24 50 85 D2 0F 88 ?? ?? ?? ?? 89 D6",
+      "offset_note": "FillingContainer vtable 0x1044ECF0 slot 13. Writes items[slot] (vector at +0x198, stride 0x98) and calls vtbl[34] setContainerChanged / vtbl[48]."
+    },
+    "EquipmentContainer::setItem": {
+      "kind": "function",
+      "rva": "0x1E37DB0",
+      "confidence": "high",
+      "pattern": "55 41 57 41 56 56 57 53 48 83 EC 78 48 8D 6C 24 70 48 C7 45 00 FE FF FF FF 4C 89 C6 89 D7",
+      "offset_note": "Equipment (hand/armour) container vtable 0x103764D0 slot 12. slot 0 of a 0x13 HAND container -> owner->vtbl[76] setSelectedItem; otherwise writes items[slot] (+0x1A0) and notifies."
+    },
+    "SimpleContainer::setItem": {
+      "kind": "function",
+      "rva": "0x1E37990",
+      "confidence": "high",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC D8 00 00 00 48 8D AC 24 80 00 00 00 48 C7 45 50 FE FF FF FF 85 D2",
+      "offset_note": "SimpleContainer base vtable 0x10376250 slot 12."
+    },
+    "ItemStack::ItemStack(copy)": {
+      "kind": "function",
+      "rva": "0x321F930",
+      "confidence": "high",
+      "pattern": "56 57 48 83 EC 28 48 89 D6 48 89 CF E8 ?? ?? ?? ?? 48 8D 05 ?? ?? ?? ?? 48 89 07 48 8D 87 80 00 00 00",
+      "offset_note": "ItemStack*(ItemStack* dst rcx, ItemStack const& src rdx): ItemStackBase copy 0x324CF00 + vtable 0x10277350 + net-id variant copy. Returns dst. 59 callers."
+    },
+    "ItemStack::operator=": {
+      "kind": "function",
+      "rva": "0x3222D40",
+      "confidence": "high",
+      "pattern": "56 57 48 83 EC 38 48 89 D7 48 89 CE 48 8B 05 ?? ?? ?? ?? 48 31 E0 48 89 44 24 30 E8 ?? ?? ?? ?? 48 8D 86 80 00 00 00",
+      "offset_note": "ItemStack&(ItemStack* this, ItemStack const& rhs). 59 callers."
+    },
+    "ItemStack::~ItemStack(deleting)": {
+      "kind": "function",
+      "rva": "0xA63C00",
+      "confidence": "high",
+      "pattern": "56 57 48 83 EC 28 89 D7 48 89 CE 48 8D 05 ?? ?? ?? ?? 48 89 01 0F B6 81 90 00 00 00",
+      "offset_note": "ItemStack vtable 0x10277350 slot 0: (ItemStack*, u32 flags). flags&1 frees 0x98 bytes; pass 0 for a stack-allocated copy."
+    },
+    "Player::getDestroyProgress": {
+      "kind": "function",
+      "rva": "0x337F8D0",
+      "confidence": "high",
+      "pattern": "56 48 83 EC 50 48 89 CE 48 8D 41 08 48 89 44 24 28 48 89 54 24 30 48 8B 01 48 8B 80 68 02 00 00",
+      "offset_note": "float(Player*, Block const&): per-tick destroy progress with the CARRIED item (GameMode continueDestroyBlock adds ticks*this to gm+0x24). Builds {EntityContext*, Block*, carried ItemStack*, cache Player+0xCF0, flags} and calls 0x33ABD40. Pattern pins vtbl+0x268 (getCarriedItem)."
+    },
+    "PlayerDestroyProgress::compute": {
+      "kind": "function",
+      "rva": "0x33ABD40",
+      "confidence": "high",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 83 EC 68 48 8D 6C 24 60 0F 29 7D F0 0F 29 75 E0 48 C7 45 D8 FE FF FF FF 48 8B 01",
+      "offset_note": "float(params*): hardness = 0x4C713F0(block,item) (cached); <0 -> 0, ==0 -> 1; canHarvest = !(BlockLegacy+0x175 & 2) || Item vtbl[32] canDestroySpecial(block); result = getDestroySpeed(params) / hardness / (canHarvest ? 30 : 100)."
+    },
+    "PlayerDestroyProgress::getDestroySpeed": {
+      "kind": "function",
+      "rva": "0x33AC090",
+      "confidence": "high",
+      "pattern": "55 41 56 56 57 53 48 81 EC C0 00 00 00 48 8D AC 24 80 00 00 00 0F 29 75 30 48 C7 45 28 FE FF FF FF 48 8B 01",
+      "offset_note": "float(params*): 1.0 or Item vtbl[87] (+0x2B8) getDestroySpeed(ItemStackBase const& copy, Block const&), then haste/mining-fatigue (MobEffectsComponent), underwater, not-on-ground modifiers."
+    },
+    "Block::getDestroySpeed": {
+      "kind": "function",
+      "rva": "0x4C713F0",
+      "confidence": "medium",
+      "pattern": "55 41 56 56 57 53 48 83 EC 60 48 8D 6C 24 60 0F 29 7D F0 0F 29 75 E0 48 C7 45 D8 FE FF FF FF 48 8B 99 D0 00 00 00",
+      "offset_note": "float(Block const* rcx, ItemStack const& rdx) = destroy time (hardness): *(float*)(Block+0xB4) unless the block has per-item overrides (list at Block+0xD0, 0x18-byte entries, float at +0x10). Called only from PlayerDestroyProgress::compute; <0 = unbreakable."
+    },
+    "DiggerItem::getDestroySpeed": {
+      "kind": "function",
+      "rva": "0x34DF190",
+      "confidence": "high",
+      "pattern": "41 57 41 56 56 57 53 48 83 EC 30 0F 29 74 24 20 4C 89 C7 48 89 D6 8B 05",
+      "offset_note": "Item vtable slot 87 (+0x2B8) override used by 7 tool vtables: float(Item*, ItemStackBase const& rdx, Block const& r8). Speed from the minecraft:digger destroy_speeds entry matching the block (+efficiency^2+1 when use_efficiency). Item base returns 1.0 (0xAF60B0)."
+    },
+    "DiggerItem::canDestroySpecial": {
+      "kind": "function",
+      "rva": "0x34DF2E0",
+      "confidence": "high",
+      "pattern": "41 56 56 57 53 48 83 EC 28 48 89 D6 8B 05",
+      "offset_note": "Item vtable slot 32 (+0x100): bool(Item*, Block const& rdx) = 'correct tool' for drops. Item base returns false (0x80FA0)."
+    },
+    "Mob::knockback": {
+      "kind": "function",
+      "rva": "0x3780AB0",
+      "confidence": "high",
+      "pattern": "55 41 57 41 56 56 57 53 48 81 EC E8 01 00 00 48 8D AC 24 80 00 00 00 44 0F 29 95 50 01 00 00",
+      "offset_note": "Actor vtable slot 141 (+0x468) for Mob-derived classes incl. LocalPlayer/RemotePlayer. void(Mob*, Actor* source rdx, float damage xmm2, float dx xmm3, float dz [+0x28], KnockbackParams const* [+0x30]). Writes velocity at *(Actor+0x248)+0x18/+0x1C/+0x20 (StateVectorComponent). Params: +0 horiz, +4 vert, +8 vert cap, +0xC keep-Y factor, +0x10 scale by sqrt(damage), +0x11 slow attacker x0.6."
+    },
+    "ServerPlayer::knockback": {
+      "kind": "function",
+      "rva": "0x20650C0",
+      "confidence": "high",
+      "pattern": "56 48 83 EC 30 48 89 CE F3 0F 10 44 24 60 48 8B 44 24 68 48 89 44 24 28 F3 0F 11 44 24 20 E8 ?? ?? ?? ?? 48 83 C6 08 48 89 F1",
+      "offset_note": "ServerPlayer vtable slot 141 (also SimulatedPlayer): calls Mob::knockback then 0x33AD7D0(this+8) which sends SetActorMotionPacket to the client. Hook and return for the own ServerPlayer to cancel knockback in local worlds."
+    },
+    "Actor::sendMotionToClient": {
+      "kind": "function",
+      "rva": "0x33AD7D0",
+      "confidence": "medium",
+      "pattern": "55 56 57 53 48 81 EC A8 00 00 00 48 8D AC 24 80 00 00 00 48 C7 45 20 FE FF FF FF 4C 8B 49 08",
+      "offset_note": "void(EntityContext&): for player entities builds SetActorMotionPacket (vtable 0x10379FB0) and sends it. Name is ours; 10 callers."
+    },
+    "Actor::getStatusFlag": {
+      "kind": "function",
+      "rva": "0x312D190",
+      "confidence": "high",
+      "pattern": "4C 8B 41 08 8B 41 10 49 8B 48 48 4D 8B 48 50 49 29 C9 49 C1 E9 03 41 FF C9 41 81 E1 F3 26 74 C6",
+      "offset_note": "leaf, no .pdata. bool(EntityContext const& rcx = Actor+8, int flag edx). ActorDataFlagComponent (24 bytes, u64[3]); bit = (word[flag>>6] >> (flag&63)) & 1. Pattern pins the component id 0xC67426F3."
+    },
+    "ClientNetworkHandler::handle(PlayerListPacket)": {
+      "kind": "function",
+      "rva": "0x3EF9A90",
+      "confidence": "high",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 98 02 00 00 48 8D AC 24 80 00 00 00 0F 29 B5 00 02 00 00 48 C7 85 F8 01 00 00 FE FF FF FF 4C 89 85 A0 01 00 00",
+      "offset_note": "ClientNetworkHandler vtable 0x1045BEC0 slot 184 (+0x5C0). void(CNH*, NetworkIdentifier const&, PlayerListPacket const& r8). Level at this+0x2E8 (alive cb at +0x2D8). Adds via PlayerList::add, removes via PlayerList::remove; logs '[ClientSubId:{}]PlayerListPacket - Adding entity to player list'."
+    },
+    "PlayerList::add": {
+      "kind": "function",
+      "rva": "0x6A80BC0",
+      "confidence": "high",
+      "pattern": "55 56 57 53 48 81 EC 08 01 00 00 48 8D AC 24 80 00 00 00 48 C7 85 80 00 00 00 FE FF FF FF 48 89 D7 48 89 CE 48 8D 4D A8",
+      "offset_note": "void(PlayerList* rcx, mce::UUID const& rdx, PlayerListEntry const& r8): copy entry, unordered_map try_emplace (0x6A9F5D0), move-assign, then fires the signal at this+0x88. Callers: client handler and server 0x6A7FF90."
+    },
+    "PlayerList::remove": {
+      "kind": "function",
+      "rva": "0x6A80F50",
+      "confidence": "high",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 08 01 00 00 48 8D AC 24 80 00 00 00 48 C7 85 80 00 00 00 FE FF FF FF 48 89 CE 48 8B 02",
+      "offset_note": "void(PlayerList*, mce::UUID const&). Hash = (uuid.hi * 0x1F1F1F1F) ^ uuid.lo."
+    },
+    "Level::getPlayerList": {
+      "kind": "function",
+      "rva": "0x2B25030",
+      "confidence": "high",
+      "pattern": "56 57 53 48 83 EC 20 0F 57 C0 0F 11 02 48 C7 42 10 00 00 00 00 48 8B 81 D8 04 00 00",
+      "offset_note": "Level vtable slot 323 (+0xA18) in all 3 Level vtables: NonOwnerPointer<PlayerList>* (Level*, out rdx {cb, ctrl, ptr}); ptr = Level+0x4E0, owner block Level+0x4D8."
+    },
+    "PlayerListEntry::PlayerListEntry(copy)": {
+      "kind": "function",
+      "rva": "0x355C3E0",
+      "confidence": "high",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 83 EC 48 48 8D 6C 24 40 48 C7 45 00 FE FF FF FF 48 89 D7 48 89 CE 48 8B 42 10",
+      "offset_note": "PlayerListEntry (0xC8): +0 ActorUniqueID i64, +8 UUID, +0x18 name, +0x38 xuid, +0x58 platform chat id, +0x78 string (unknown), +0x98 int build platform, +0xA0 shared_ptr<SerializedSkin>, +0xB0 Color, +0xC0..+0xC2 bools (teacher/host/subclient, order medium)."
+    },
+    "ItemUseInventoryTransaction::handle": {
+      "kind": "function",
+      "rva": "0x32AEEB0",
+      "confidence": "high",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC B8 02 00 00 48 8D AC 24 80 00 00 00 0F 29 B5 20 02 00 00 48 C7 85 18 02 00 00 FE FF FF FF 45 89 C7",
+      "offset_note": "ItemUseInventoryTransaction vtable 0x10277230 slot 2: (txn*, Player&, bool isSenderAuthority). Builds the player adapter (vtable 0x103E3FF0, Player* at +8) and runs the action lambda through adapter slot 11."
+    },
+    "ItemUseInventoryTransaction::handle.action": {
+      "kind": "function",
+      "rva": "0x32D3620",
+      "confidence": "high",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 18 01 00 00 48 8D AC 24 80 00 00 00 48 C7 85 90 00 00 00 FE FF FF FF 48 89 CF 4C 8B 29",
+      "offset_note": "server action switch on txn+0x68 (0 click block -> adapter slot 15 useItemOn, 1 click air -> slot 13 GameMode::useItem, 2 destroy, 3 use-as-attack). Copies the hand item, calls, compares, writes back with adapter slot 5 setItem."
+    },
+    "GameMode.lastBuildTimeRead": {
+      "kind": "instruction",
+      "rva": "0x3A77D45",
+      "confidence": "high",
+      "pattern": "48 03 8E 88 00 00 00 4C 8D A0 00 6B 45 F5",
+      "offset_note": "instruction inside continueBuildBlock: add rcx,[rsi+0x88] -> GameMode+0x88 = i64 last build time (steady_clock ns). Write 0 there for fast place."
+    },
+    "Mob.componentCacheInit": {
+      "kind": "instruction",
+      "rva": "0x374EFCD",
+      "confidence": "high",
+      "pattern": "48 8D 93 50 04 00 00 0F 11 B3 28 04 00 00 0F 11 B3 38 04 00 00 C7 83 48 04 00 00 00 00 00 00 48 89 5D E0 48 89 D9 E8 ?? ?? ?? ?? 90 48 8B 4D E0",
+      "offset_note": "instruction in the Mob ctor 0x374EF50: lea rdx,[rbx+0x450] -> component pointer cache at Mob+0x450; cache+0x10 (Mob+0x460) = int* into MobHurtTimeComponent (hurt ticks)."
+    },
+    "Level.playerListRead": {
+      "kind": "instruction",
+      "rva": "0x2B250CD",
+      "confidence": "high",
+      "pattern": "48 8B 89 E0 04 00 00 48 89 4A 10",
+      "offset_note": "instruction in Level::getPlayerList: mov rcx,[rcx+0x4E0] -> PlayerList* at Level+0x4E0."
+    },
+    "PlayerDestroyProgress.itemGetDestroySpeedCall": {
+      "kind": "instruction",
+      "rva": "0x33AC1AC",
+      "confidence": "high",
+      "pattern": "48 8B 80 B8 02 00 00 48 89 F1 48 89 DA",
+      "offset_note": "mov rax,[rax+0x2B8] -> Item vtable slot 87 getDestroySpeed."
+    },
+    "PlayerDestroyProgress.itemCanDestroySpecialCall": {
+      "kind": "instruction",
+      "rva": "0x33ABFB3",
+      "confidence": "high",
+      "pattern": "48 8B 80 00 01 00 00 FF 15 ?? ?? ?? ?? 4D 89 F0",
+      "offset_note": "mov rax,[rax+0x100] -> Item vtable slot 32 canDestroySpecial."
+    },
+    "ItemUsePlayerAdapter::useItemOn": {
+      "kind": "instruction",
+      "rva": "0x32D32D0",
+      "confidence": "high",
+      "pattern": "48 8B 41 08 48 8B 88 E0 0A 00 00 48 8B 01 48 8B 40 68",
+      "offset_note": "leaf thunk (adapter vtable 0x103E3FF0 slot 15): rcx = *(Player+0xAE0) GameMode; jmp GameMode vtbl[+0x68] (slot 13) with all args unchanged. Pins Player+0xAE0 and the slot."
+    },
+    "ItemUsePlayerAdapter::setItem": {
+      "kind": "instruction",
+      "rva": "0x32D3020",
+      "confidence": "high",
+      "pattern": "48 8B 49 08 84 D2 74 0F 0F B6 C2 83 F8 01 75 20 B8 70 02 00 00 EB 05 B8 60 02 00 00 48 8B 11 48 8B 04 02 4C 8B 0D",
+      "offset_note": "leaf thunk (adapter slot 5): hand 0 -> Player vtbl +0x260 (setSelectedItem), hand 1 -> +0x270 (setOffhandSlot)."
+    },
+    "ItemUsePlayerAdapter::getItem": {
+      "kind": "instruction",
+      "rva": "0x32D2FC0",
+      "confidence": "high",
+      "pattern": "48 83 EC 28 48 8B 49 08 80 FA 01 74 1D 0F B6 C2 85 C0 48 8B 01 48 8B 80 68 02 00 00",
+      "offset_note": "adapter slot 4: hand 1 -> hand container getItem(1); else Player vtbl +0x268 getCarriedItem."
+    },
+    "Player.itemInUseSlotCompare": {
+      "kind": "instruction",
+      "rva": "0x337B1B3",
+      "confidence": "high",
+      "pattern": "44 38 BE 08 08 00 00 75 13",
+      "offset_note": "instruction in startUsingItem: cmp [rsi+0x808], r15b -> Player+0x808 = item-in-use container id (+0x80C slot, +0x770 ItemStack)."
+    },
+    "GameMode::buildBlock.useItemOnCall": {
+      "kind": "instruction",
+      "rva": "0x3A7D3D3",
+      "confidence": "high",
+      "pattern": "0F B6 53 20 4C 8B 4B 18 48 8B 07 48 8B 40 68 4C 8B 15 ?? ?? ?? ?? 80 7B 21 01 0F 94 44 24 40 88 4C 24 30 48 8D 8D 10 02 00 00",
+      "offset_note": "instruction in the buildBlock lambda: loads face/pos and calls GameMode vtbl[+0x68] useItemOn with hand [rsp+0x30], nullptr block [rsp+0x38], isFirstEvent [rsp+0x40]."
+    },
+    "assure.MobHurtTimeComponent": {
+      "kind": "entt_assure",
+      "type": "MobHurtTimeComponent",
+      "rva": "0x37AFD00",
+      "confidence": "high",
+      "offset_note": "element 4 bytes: int hurt ticks (Mob+0x460 caches a pointer to it)"
+    },
+    "assure.ActorDataFlagComponent": {
+      "kind": "entt_assure",
+      "type": "ActorDataFlagComponent",
+      "rva": "0xC6BA10",
+      "confidence": "high",
+      "offset_note": "element 24 bytes = u64[3] flag bitset (ActorFlags 0..191); see Actor::getStatusFlag"
+    },
+    "assure.ItemInUseComponent": {
+      "kind": "entt_assure",
+      "type": "ItemInUseComponent",
+      "rva": "0x356E2B0",
+      "confidence": "high",
+      "offset_note": "element 16 bytes (layout not mapped); item-in-use duration state"
+    },
+    "assure.PlayerDestroyProgressCacheComponent": {
+      "kind": "entt_assure",
+      "type": "PlayerDestroyProgressCacheComponent",
+      "rva": "0x33B5C50",
+      "confidence": "high",
+      "offset_note": "component exists (1 call site). Layout not proven: PlayerDestroyProgress::compute uses a cache at *(Player+0xCF0) with +0 canHarvest, +1 valid, +4 hardness, +8 valid, +0x10 Block*, +0x20 item (medium)."
+    },
+    "assure.WasInWaterFlagComponent": {
+      "kind": "entt_assure",
+      "type": "WasInWaterFlagComponent",
+      "rva": "0x33B0E90",
+      "confidence": "high",
+      "offset_note": "tag: actor was in water last tick (membership only)"
+    },
+    "assure.ActorHeadInWaterFlagComponent": {
+      "kind": "entt_assure",
+      "type": "ActorHeadInWaterFlagComponent",
+      "rva": "0x33B0BC0",
+      "confidence": "high",
+      "offset_note": "tag: head under water (membership only)"
+    },
+    "assure.PassengerComponent": {
+      "kind": "entt_assure",
+      "type": "PassengerComponent",
+      "rva": "0xC8FE40",
+      "confidence": "high",
+      "offset_note": "present while the actor rides something (layout not mapped)"
+    },
+    "assure.OnFireComponent": {
+      "kind": "entt_assure",
+      "type": "OnFireComponent",
+      "rva": "0x37A1BA0",
+      "confidence": "high",
+      "offset_note": "present while burning (layout not mapped)"
+    }
+  }
+}

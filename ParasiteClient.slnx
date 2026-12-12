@@ -1,0 +1,10 @@
+<Solution>
+  <Configurations>
+    <BuildType Name="Debug" />
+    <BuildType Name="Release" />
+    <Platform Name="x64" />
+  </Configurations>
+  <Project Path="client/ParasiteClient.vcxproj" />
+  <Project Path="launcher/ParasiteLauncher.csproj" />
+  <Project Path="tests/GateTests.vcxproj" />
+</Solution>

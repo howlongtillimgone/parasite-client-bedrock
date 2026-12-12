@@ -1,0 +1,21 @@
+bin/
+obj/
+data/
+*.user
+.vs/
+tools/bds/server/
+tools/bds/*.zip
+tools/bds/server.log
+__pycache__/
+# docs site build output and tools
+site/
+.cache/
+*.pyc
+# crash dumps and logs anywhere
+*.dmp
+*.log
+!docs/**/*.log
+# editor and OS clutter
+.vscode/
+Thumbs.db
+desktop.ini

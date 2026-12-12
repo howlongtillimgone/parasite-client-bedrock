@@ -1,0 +1,261 @@
+{
+  "version": "1.26.70.3",
+  "notes": "Camera / world-look signatures for Minecraft.Windows.exe 1.26.70.3 (PE timestamp 0x6AFF85C6). Same format as sigs-1.26.70.json: function patterns start at the function's first byte; entt_assure entries resolve via `BA <fnv1a32(type)> E8 <rel32>`. Camera components live in the camera registry, not the actor registry. See FINDINGS-3-camera.md before hooking anything.",
+  "sigs": {
+    "LevelRendererPlayer::getFov": {
+      "kind": "function",
+      "rva": "0x5C941C0",
+      "confidence": "high",
+      "pattern": "56 57 53 48 83 EC 60 44 0F 29 44 24 50 0F 29 7C 24 40 0F 29 74 24 30 44 89 C3 0F 28 F1",
+      "offset_note": "float (LevelRendererPlayer* rcx, float a xmm1, bool applyEffects r8b), degrees. applyEffects=1: world camera FOV (option 0x2F x lerp(+0xF14,+0xF10,a), underwater 60/70 via +0x970, death zoom, clamp 5..130). applyEffects=0: fixed 70-based FOV for hand/item projections. Callers 0x12C4430 (camera, effects on), 0x5C96516 and 0xE68D8D (effects off)."
+    },
+    "CameraClientAPI::getFieldOfView": {
+      "kind": "function",
+      "rva": "0x12C43B0",
+      "confidence": "high",
+      "pattern": "56 57 55 53 48 83 EC 58 0F 29 74 24 40 48 89 D6 48 89 CB",
+      "offset_note": "vtable 0x10327060 slot 6. std::optional<float>* (api* rcx, optional<float>* out rdx) -> out; value in RADIANS at out+0, has_value byte at out+4. With GameplayAffectsFov: getFov(lrp, a, true)*deg2rad; else clamp(option 0x2F)*min(1, ratio)*deg2rad. lrp = *(ci->vtbl[0x508/8]() + 0x488), ci = *(api+8)."
+    },
+    "SetCameraFov::applyFov": {
+      "kind": "function",
+      "rva": "0xF1B58F0",
+      "confidence": "high",
+      "pattern": "56 48 83 EC 30 49 89 D0 48 89 CE 48 8B 05 ?? ?? ?? ?? 48 31 E0 48 89 44 24 28 48 8B 02",
+      "offset_note": "per-camera lambda of the SetCameraFov system (tick 0xF1C2A40): (CameraComponent* rcx, api* rdx) { if (auto f = api->vtbl[6]()) cam->fov(+0x58) = *f; }. Server custom FOV (CameraCustomFovComponent ease, lambda 0xF1B5970) runs after it in the same tick."
+    },
+    "SetCameraFov::tick": {
+      "kind": "function",
+      "rva": "0xF1C2A40",
+      "confidence": "medium",
+      "pattern": "41 56 56 57 53 48 83 EC 68 48 89 CE 80 B9 F0 00 00 00 00",
+      "offset_note": "system vtable 0x107A9B60 slot 5. Runs the three FOV views (plain fov, custom-fov reset, custom-fov ease). Post-hook = last word on CameraComponent+0x58."
+    },
+    "Options::getFieldOfViewToggle": {
+      "kind": "function",
+      "rva": "0x2A68BC0",
+      "confidence": "high",
+      "pattern": "48 83 EC 38 48 8B 05 ?? ?? ?? ?? 48 31 E0 48 89 44 24 30 48 8B 01 48 8B 40 08 48 8D 54 24 28 41 B8 B2 01 00 00",
+      "offset_note": "Options vtable 0x103B7310 slot 132; bool option 0x1B2 gfx_field_of_view_toggle ('FOV can be altered by gameplay'); getFov skips underwater/death changes when false."
+    },
+    "Options::getPlayerViewPerspective": {
+      "kind": "function",
+      "rva": "0x2A68420",
+      "confidence": "high",
+      "pattern": "48 83 EC 38 48 8B 05 ?? ?? ?? ?? 48 31 E0 48 89 44 24 30 48 8B 01 48 8B 40 08 48 8D 54 24 28 41 B8 03 00 00 00",
+      "offset_note": "Options vtable 0x103B7310 slot 118 (+0x3B0); int (Options* rcx). Option id 3 game_thirdperson, IntOption value at +0x18 of the effective option. 0 = first person, 1 = third person back, 2 = third person front (medium)."
+    },
+    "VanillaCameraAPI::getPlayerViewPerspective": {
+      "kind": "function",
+      "rva": "0x12C5C50",
+      "confidence": "high",
+      "pattern": "48 83 EC 28 48 8B 49 08 48 8B 01 48 8B 80 A8 04 00 00 FF 15 ?? ?? ?? ?? 48 8B 08 48 8B 91 B0 03 00 00",
+      "offset_note": "vtable 0x103270F0 slot 6: tail-calls ci->getOptions() (ClientInstance vtbl+0x4A8) -> Options vtbl+0x3B0. Only caller is CameraOptionBasedActivationSystem::tick, so hooking this changes the camera only."
+    },
+    "CameraOptionBasedActivationSystem::tick": {
+      "kind": "function",
+      "rva": "0x130B2F0",
+      "confidence": "medium",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 83 EC 48 48 8D 6C 24 40 48 C7 45 00 FE FF FF FF 48 89 CE 80 79 30 00 75 08 48 89 F1 E8 ?? ?? ?? ?? 48 8D 4E 10",
+      "offset_note": "system vtable 0x10327E50 slot 5. Each tick: p = api->getPlayerViewPerspective(); requests activation of every camera whose CameraPerspectiveOptionComponent (int) == p."
+    },
+    "VanillaCamera::updatePlayerFromCamera": {
+      "kind": "function",
+      "rva": "0x12C8CA0",
+      "confidence": "high",
+      "pattern": "41 57 41 56 41 55 41 54 56 57 55 53 48 81 EC D8 00 00 00 44 0F 29 94 24 C0 00 00 00 44 0F 29 8C 24 B0 00 00 00 44 0F 29 84 24 A0 00 00 00 0F 29 BC 24 90 00 00 00 0F 29 B4 24 80 00 00 00 4C 89 C6",
+      "offset_note": "(CameraComponent const* rcx, UpdatePlayerFromCameraComponent* rdx, Actor* localPlayer r8). Converts camera orientation (+0x38 quat) to pitch/yaw degrees and writes ActorHeadRotationComponent and *(Actor+0x258) (rot +0, rotPrev +8). Skip it while freelook is on: the camera turns, the player does not. Reached only from TickUpdatePlayerFromCamera (0x1317350)."
+    },
+    "TickUpdatePlayerFromCamera::tick": {
+      "kind": "function",
+      "rva": "0x1317350",
+      "confidence": "medium",
+      "pattern": "56 57 48 83 EC 38 48 89 CE 48 8B 05 ?? ?? ?? ?? 48 31 E0 48 89 44 24 30 80 B9 88 00 00 00 00",
+      "offset_note": "system vtable 0x10328050 slot 5; gets the LocalPlayer from CameraClientInstanceComponent (vtbl+0x28) and runs updatePlayerFromCamera for the active camera."
+    },
+    "CameraDirectLook::applyLook": {
+      "kind": "function",
+      "rva": "0xF1B5700",
+      "confidence": "high",
+      "pattern": "56 57 53 48 83 EC 70 44 0F 29 54 24 60 44 0F 29 4C 24 50 44 0F 29 44 24 40 0F 29 7C 24 30 0F 29 74 24 20 48 89 D6 48 89 CF F3 0F 10 42 08",
+      "offset_note": "CameraDirectLookSystem lambda (tick 0xF1C02D0): (CameraComponent* rcx, CameraDirectLookComponent* rdx). dl+0 yaw (rad, wrapped to [-pi,pi)), dl+4 pitch (rad), dl+8 pending yaw delta (zeroed). Writes quat to cam+0x38..+0x44."
+    },
+    "CameraBob::applyHurtBob": {
+      "kind": "function",
+      "rva": "0x12C5F90",
+      "confidence": "high",
+      "pattern": "41 57 41 56 56 57 53 48 81 EC D0 00 00 00 44 0F 29 A4 24 C0 00 00 00",
+      "offset_note": "CameraBobSystem lambda #1 (tick 0x13031F0): (CameraComponent* rcx, entity ref rdx, VanillaCameraAPI* r8). Death roll 40-8000/(t+200) and hurt roll sin(p^4*pi)*14*damageBob, rotated by hurtDir; writes cam+0x38 quat only. Return without calling the original = no hurt cam (also no death tilt)."
+    },
+    "CameraBob::applyViewBob": {
+      "kind": "function",
+      "rva": "0x12C6390",
+      "confidence": "high",
+      "pattern": "41 57 41 56 56 57 53 48 81 EC E0 00 00 00 44 0F 29 AC 24 D0 00 00 00",
+      "offset_note": "CameraBobSystem lambda #2: walking view bob (sin table, 3.0 / 0.6 factors); writes cam+0x48..+0x50 (position) and cam+0x38 (quat). Return early = no view bob."
+    },
+    "CameraBobSystem::tick": {
+      "kind": "function",
+      "rva": "0x13031F0",
+      "confidence": "high",
+      "pattern": "56 57 53 48 83 EC 30 48 89 CE 48 8B 05 ?? ?? ?? ?? 48 31 E0 48 89 44 24 28 80 79 58 00",
+      "offset_note": "system vtable 0x10327D40 slot 5 ('CameraBobSystem'); runs applyHurtBob then applyViewBob over cameras with VanillaCamera::CameraBobComponent."
+    },
+    "VanillaCameraAPI::getHurtBobParams": {
+      "kind": "function",
+      "rva": "0x12C4F20",
+      "confidence": "high",
+      "pattern": "55 41 56 56 57 53 48 81 EC 80 00 00 00 48 8D AC 24 80 00 00 00 44 0F 29 45 F0 0F 29 7D E0 0F 29 75 D0 48 C7 45 C8 FE FF FF FF 0F 28 F3",
+      "offset_note": "vtable 0x103270F0 slot 1: out(rdx) = {+0 deathTime+a (0 if alive), +4 hurtDir rad (Actor+0x3E8 deg), +8 (hurtTime-a)/10 (hurtTime = **(int**)(Actor+0x460)), +0xC damage-bob option 0x27, +0x10 has_value}. Post-hook: zero out+8 to drop the hurt roll but keep the death tilt."
+    },
+    "VanillaCameraAPI::getWalkBobParams": {
+      "kind": "function",
+      "rva": "0x12C5240",
+      "confidence": "high",
+      "pattern": "55 41 57 41 56 41 54 56 57 53 48 83 EC 70 48 8D 6C 24 70 44 0F 29 45 F0 0F 29 7D E0 0F 29 75 D0 48 C7 45 C8 FE FF FF FF 0F 28 F3",
+      "offset_note": "vtable 0x103270F0 slot 2: returns has_value=0 when Options::getViewBobbing() is false. Post-hook: clear the has_value byte at out+0x10 for no view bob."
+    },
+    "Options::getViewBobbing": {
+      "kind": "function",
+      "rva": "0x2A66C40",
+      "confidence": "high",
+      "pattern": "48 83 EC 38 48 8B 05 ?? ?? ?? ?? 48 31 E0 48 89 44 24 30 48 8B 01 48 8B 40 08 48 8D 54 24 28 41 B8 26 00 00 00",
+      "offset_note": "Options vtable 0x103B7310 slot 60; bool option 0x26 gfx_viewbobbing (value byte at +0x10). Also used outside the camera (hand bob) - hooking it is broader than the API getter."
+    },
+    "OverworldDimension::getTimeOfDay": {
+      "kind": "function",
+      "rva": "0x3D4FDE0",
+      "confidence": "high",
+      "pattern": "48 63 C2 48 69 C8 F1 19 76 05 48 89 CA 48 C1 EA 3F 48 C1 F9 29 01 D1 69 C9 C0 5D 00 00 29 C8 F3 0F 2A C0 F3 0F 58 C2",
+      "offset_note": "Overworld vtable 0x105D6760 slot 31 (+0xF8). float (Dimension* rcx, int time edx, float a xmm2) -> celestial angle 0..1 (f=(time%24000+a)/24000-0.25, wrapped, cos-smoothed). No .pdata entry (leaf). Shared by client and in-process server dimensions: filter on this == client dimension (LRP+0x990)."
+    },
+    "Dimension::getTimeOfDay": {
+      "kind": "function",
+      "rva": "0x3D4FCE0",
+      "confidence": "medium",
+      "pattern": "80 B9 3C 05 00 00 01 75 2C",
+      "offset_note": "vtable 0x10453C20 slot 31 (data-driven / generic dimension): same formula, uses fixed time *(int*)(this+0x538) when byte this+0x53C == 1. Nether slot 31 returns 0.5 (0x101BEA0), End returns 0 (0x8C5C40). Short pattern: recheck each update."
+    },
+    "Dimension::getSkyDarken": {
+      "kind": "function",
+      "rva": "0x3D56290",
+      "confidence": "medium",
+      "pattern": "56 48 83 EC 50 44 0F 29 44 24 40 0F 29 7C 24 30 0F 29 74 24 20 0F 28 F1 48 89 CE 48 8B 89 C0 00 00 00 48 8B 01 48 8B 80 B0 0A 00 00 FF 15 ?? ?? ?? ?? 48 8B 48 18 45 0F 57 C0 0F 57 FF 48 85 C9 74 2F 48 8B 40 20 48 29 C8 48 C1 E8 03 69 C0 8B AF F8 8A 83 F8 02 7C 19 80 B9 20 01 00 00 01 0F 85 ?? ?? ?? ?? 80 B9 1C 01 00 00 01 75 03 0F 28 FE 48 8B 8E C0 00 00 00 48 8B 01 48 8B 80 28 04 00 00 FF 15 ?? ?? ?? ?? 48 8B 0E 4C 8B 81 F8 00 00 00 48 89 F1 89 C2 0F 28 D7 4C 89 C0 FF 15 ?? ?? ?? ?? F3 0F 59 05",
+      "offset_note": "name is a guess (Java getSkyDarken shape): float (Dimension*, float a): time = Level(+0xC0)->vtbl[0x428](), angle = vtbl[0xF8](time, a), darkened by Weather(+0x1E8) +0x4C and lerp(+0x40,+0x44); result*0.8+0.2. Called by renderers 0x5D27C00 and 0x5E0C140. Long pattern (shares a prologue with a twin)."
+    },
+    "Weather::tick": {
+      "kind": "function",
+      "rva": "0xC21B90",
+      "confidence": "high",
+      "pattern": "56 48 83 EC 20 48 8B 41 58 80 B8 00 01 00 00 01",
+      "offset_note": "(Weather* rcx). +0x34 oRain, +0x38 rain, +0x3C rain target, +0x40 oLightning, +0x44 lightning, +0x48 lightning target, step 0.01/tick; server side also writes LevelData +0x374/+0x37C. Weather* = *(Dimension+0x1E8), weather->+0x58 = Dimension*. Post-hook on the client Weather to zero rain/lightning (visual only)."
+    },
+    "OverworldDimension::getBrightnessDependentFogColor": {
+      "kind": "function",
+      "rva": "0x3D4FC70",
+      "confidence": "high",
+      "pattern": "48 89 D0 41 0F 10 00 0F 11 02 F3 0F 10 05",
+      "offset_note": "Overworld + generic vtable slot 24 (+0xC0): mce::Color& (Dimension* rcx, Color& out rdx, Color const& base r8, float brightness xmm3): rg *= b*0.94+0.06, b *= b*0.91+0.09. Leaf, no .pdata. Post-hook: write RGBA floats to *rdx."
+    },
+    "Dimension::getBrightnessDependentFogColor": {
+      "kind": "function",
+      "rva": "0x3D56020",
+      "confidence": "high",
+      "pattern": "48 89 D0 41 0F 10 00 0F 11 02 C3",
+      "offset_note": "Nether/End slot 24: out = base. Leaf, 11-byte pattern: recheck each update."
+    },
+    "HitResultHolder::getHitResults": {
+      "kind": "function",
+      "rva": "0x4135220",
+      "confidence": "medium",
+      "pattern": "48 89 D0 48 8B 51 08 48 8B 49 10 48 29 D1 48 C1 F9 04",
+      "offset_note": "vtable 0x1046C780 slot 3: span{data, count} over vector at holder+0x08/+0x10, element 0x110 = two 0x88-byte HitResults. holder = the 8-byte payload of the local player's HitResultComponent. Read the vector directly instead of calling this."
+    },
+    "ClientInstance::processHitResults": {
+      "kind": "function",
+      "rva": "0x79591A0",
+      "confidence": "medium",
+      "pattern": "56 57 53 48 83 EC 30 48 89 CE 48 8B 81 78 FF FF FF",
+      "offset_note": "ClientInstance secondary vtable slot (0x105B3DD8), this = ClientInstance+0x88. Shows the read path: ci->vtbl[0x68/8]() = LocalPlayer -> HitResultComponent -> holder->vtbl[3]; first pair handled with flag 1."
+    },
+    "assure.HitResultComponent": {
+      "kind": "entt_assure",
+      "type": "HitResultComponent",
+      "rva": "0x35D2EC0",
+      "confidence": "high",
+      "offset_note": "actor registry; element 8 bytes = holder* (vtable 0x1046C780)"
+    },
+    "assure.ActorHeadRotationComponent": {
+      "kind": "entt_assure",
+      "type": "ActorHeadRotationComponent",
+      "rva": "0x35DF5C0",
+      "confidence": "high",
+      "offset_note": "actor registry; element 8 bytes (head pitch, head yaw in degrees), written by updatePlayerFromCamera"
+    },
+    "assure.MobHurtTimeComponent": {
+      "kind": "entt_assure",
+      "type": "MobHurtTimeComponent",
+      "rva": "0x37AFD00",
+      "confidence": "high",
+      "offset_note": "actor registry; Actor+0x460 points at the int hurt time read by getHurtBobParams"
+    },
+    "assure.PlayerBobComponent": {
+      "kind": "entt_assure",
+      "type": "PlayerBobComponent",
+      "rva": "0x1307360",
+      "confidence": "high",
+      "offset_note": "actor registry; element 8 bytes (bob, oBob) updated by PlayerTickBobSystem"
+    },
+    "assure.CameraComponent": {
+      "kind": "entt_assure",
+      "type": "MinecraftCamera::CameraComponent",
+      "rva": "0x12FFD20",
+      "confidence": "high",
+      "offset_note": "camera registry; 0x128 bytes: +0x38 orientation quat (x,y,z,w), +0x48 position, +0x54 aspect, +0x58 fov (radians), +0x5C near, +0x60 far, +0x64/+0xA4/+0xE4 mat4 (post-view, saved projection, saved model-view)"
+    },
+    "assure.CameraDirectLookComponent": {
+      "kind": "entt_assure",
+      "type": "MinecraftCamera::CameraDirectLookComponent",
+      "rva": "0x1311420",
+      "confidence": "high",
+      "offset_note": "camera registry; +0 yaw rad, +4 pitch rad, +8 pending yaw delta (size ~20)"
+    },
+    "assure.CameraOrbitComponent": {
+      "kind": "entt_assure",
+      "type": "MinecraftCamera::CameraOrbitComponent",
+      "rva": "0x13108D0",
+      "confidence": "high",
+      "offset_note": "camera registry; 76 bytes, layout not mapped"
+    },
+    "assure.CameraPerspectiveOptionComponent": {
+      "kind": "entt_assure",
+      "type": "MinecraftCamera::CameraPerspectiveOptionComponent",
+      "rva": "0x130AB60",
+      "confidence": "high",
+      "offset_note": "camera registry; int = the game_thirdperson value this camera preset answers to"
+    },
+    "assure.ActiveCameraComponent": {
+      "kind": "entt_assure",
+      "type": "MinecraftCamera::ActiveCameraComponent",
+      "rva": "0x1307AB0",
+      "confidence": "high"
+    },
+    "assure.RenderCameraComponent": {
+      "kind": "entt_assure",
+      "type": "MinecraftCamera::RenderCameraComponent",
+      "rva": "0x130D330",
+      "confidence": "high"
+    },
+    "assure.UpdatePlayerFromCameraComponent": {
+      "kind": "entt_assure",
+      "type": "VanillaCamera::UpdatePlayerFromCameraComponent",
+      "rva": "0x1312130",
+      "confidence": "high"
+    },
+    "assure.CameraBobComponent": {
+      "kind": "entt_assure",
+      "type": "VanillaCamera::CameraBobComponent",
+      "rva": "0x13001A0",
+      "confidence": "high"
+    }
+  }
+}

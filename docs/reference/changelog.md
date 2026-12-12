@@ -1,0 +1,40 @@
+# Changelog
+
+What changed in each version. Parasite Client follows the game: each release names the Minecraft version it was
+tested with.
+
+## 0.1.0: first public release
+
+*Tested with Minecraft: Bedrock Edition 1.26.70.3 (Windows, GDK).*
+
+### Client
+- **121 features** in nine groups: HUD, Visuals, Input, Chat, Extras (anywhere) and Movement, Vision, World,
+  Combat (your own worlds only). See the [feature catalogue](../using/features.md).
+- **The mode gate:** <span class="pc-mode sp">SINGLE-PLAYER</span>, <span class="pc-mode hosted">HOSTED</span>
+  and <span class="pc-mode server">SERVER</span>, decided every frame from several independent signals and failing
+  safe to SERVER. Four scopes: anywhere, your worlds, alone only, and server rules.
+- **Server rules:** borderline features (Freelook, Snap Look, Hitboxes, Waypoints and others) pause on any server
+  whose rules you haven't marked as allowing them.
+- **The ParasiteGames HUD:** frosted panels, gliding numbers, big bold or inline numbers, glow, flares, smoke and
+  veins, toasts with symbols, a mode badge, and sound effects. Presets: ParasiteGames, Minimal and Classic.
+- **In-game menu** on ++insert++: every feature with its settings, favourites, key binds with clash warnings,
+  search, profiles, the HUD look and diagnostics.
+- **Live HUD editor:** drag with snapping and guides, resize from the corner, per-item style, add items, undo,
+  and ghosts of the game's own HUD so nothing overlaps.
+- **Quick Wheel** on ++left-alt++: favourites, type to search, right-click to bind, profiles on the outer ring.
+- **Full-screen splash** when the client loads (can be switched off).
+- **Freecam** that moves the picture, not just the culling origin.
+- Signed chat support: chat hotkeys and other chat features send through the game's own chat screen.
+
+### Launcher
+- WPF launcher in the ParasiteGames look: Home, Features, Tools and Settings.
+- Inject, reload and unload; inject automatically whenever Minecraft starts.
+- Favourites, quick toggles, profiles, a key-bind overview that shows clashes with the game's own keys, a waypoint
+  manager, and every HUD look option.
+- ++right-shift++ in the game brings the launcher forward (now from a background thread, so the game never freezes).
+
+### Testing and tools
+- 2,789 gate checks, a launcher self-test, and an in-game test (`--gametest`) with a crash catcher that saves a
+  minidump if the game crashes, plus `tools/re/crashstack.py` to read it.
+- Reverse-engineering notes and signature tools for updating to new game versions (`tools/re`).
+- A local Bedrock Dedicated Server set-up for testing SERVER mode (`tools/bds`).
