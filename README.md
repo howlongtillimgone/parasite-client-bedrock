@@ -4,6 +4,10 @@
 
 <h3>An open-source mod client for Minecraft: Bedrock Edition on Windows</h3>
 
+<a href="https://github.com/howlongtillimgone/parasite-client-bedrock/releases/latest/download/ParasiteClient-Setup.exe"><img src="https://img.shields.io/badge/download%20for%20windows-ParasiteClient--Setup.exe-dc2a22?style=for-the-badge&logo=windows&logoColor=white" alt="Download for Windows" height="38"></a>
+<br>
+
+[![Latest release](https://img.shields.io/github/v/release/howlongtillimgone/parasite-client-bedrock?style=for-the-badge&color=d4a52c&label=latest)](https://github.com/howlongtillimgone/parasite-client-bedrock/releases/latest)
 [![Licence: GPL-3.0](https://img.shields.io/badge/licence-GPL--3.0-dc2a22?style=for-the-badge)](LICENSE)
 [![Minecraft Bedrock 1.26.70](https://img.shields.io/badge/minecraft%20bedrock-1.26.70.3-d4a52c?style=for-the-badge)](https://minecraft.parasitegames.studio/reference/changelog/)
 [![Windows 10/11](https://img.shields.io/badge/windows-10%20%7C%2011-1d1415?style=for-the-badge&logo=windows&logoColor=white)](https://minecraft.parasitegames.studio/getting-started/install/)
@@ -13,6 +17,7 @@
 [![Docs build](https://img.shields.io/github/actions/workflow/status/howlongtillimgone/parasite-client-bedrock/docs.yml?branch=main&label=docs%20build&style=for-the-badge)](https://github.com/howlongtillimgone/parasite-client-bedrock/actions/workflows/docs.yml)
 [![Features](https://img.shields.io/badge/features-121-d4a52c?style=for-the-badge)](https://minecraft.parasitegames.studio/using/features/)
 
+**[Download](https://github.com/howlongtillimgone/parasite-client-bedrock/releases/latest/download/ParasiteClient-Setup.exe)** ·
 **[Documentation](https://minecraft.parasitegames.studio/)** ·
 [Quick start](#quick-start) ·
 [Features](#features) ·
@@ -59,6 +64,8 @@ quality-of-life features, and nothing can switch that off.
   and feature in your own world, with a crash catcher if anything goes wrong.
 - **No game files changed.** The client loads into the running game and unloads cleanly. Nothing is installed into
   Minecraft, and the client itself sends nothing over the internet.
+- **Installs and updates in one click.** A small per-user installer (no admin rights), and a launcher that offers
+  new versions from GitHub Releases, checks each download's SHA-256 and signature, and keeps your settings.
 
 > [!IMPORTANT]
 > **What runs where.** The overpowered features never run on servers, Realms or anyone else's world.
@@ -93,11 +100,9 @@ generated from the source, so it always matches the client.
 
 ## Quick start
 
-> [!NOTE]
-> There are no pre-built downloads yet. Build it once (see [Building](#building)); it takes a couple of minutes.
-
-1. Run `bin\Release\ParasiteLauncher.exe`.
-2. On **Home**, click **Launch Minecraft & inject**. If Minecraft is already open, click **Inject into Minecraft**.
+1. **[Download `ParasiteClient-Setup.exe`](https://github.com/howlongtillimgone/parasite-client-bedrock/releases/latest/download/ParasiteClient-Setup.exe)** and run it. It installs for your Windows account, with no admin
+   rights. ([Install guide](https://minecraft.parasitegames.studio/getting-started/install/))
+2. Start **Parasite Client** from the Start menu. On **Home**, click **Launch Minecraft & inject**. If Minecraft is already open, click **Inject into Minecraft**.
 3. Join one of your worlds. The badge at the top left shows the mode, and a short splash shows the keys.
 4. Switch features on in the launcher's **Features** tab, the in-game menu or the Quick Wheel. Changes apply
    straight away.
@@ -110,7 +115,13 @@ generated from the source, so it always matches the client.
 | <kbd>Esc</kbd> | Closes the in-game menu or the HUD editor |
 | <kbd>Ctrl</kbd> + <kbd>Z</kbd> | Undo in the HUD editor (hold <kbd>Alt</kbd> while dragging to stop snapping) |
 
-**Reload client** swaps in a new build and **Unload client** removes it. You never need to restart Minecraft.
+> [!NOTE]
+> Releases aren't code-signed yet, so Windows SmartScreen may say *Windows protected your PC*: click **More info**,
+> then **Run anyway**. Each release lists SHA-256 checksums. Antivirus software may also flag the launcher, because
+> loading code into a game is what injectors do; the source is all here if you'd like to check or build it yourself.
+
+When a new version is out, the launcher's Home page offers it with an **Update now** button. **Reload client** swaps
+the new client into a running game and **Unload** removes it. You never need to restart Minecraft.
 
 ## How it works
 
@@ -199,7 +210,8 @@ tools in `tools\re`, then update `client\src\sdk\Signatures.cpp`. See
 | `client/src/input`, `net`, `rules`, `ipc` | Input and blocking, server joins and ping, server rules, the launcher pipe |
 | `launcher/` | The WPF launcher: `Core/` (finder, injector, pipe, tests) and `UI/` (pages and controls) |
 | `common/`, `tests/` | Shared protocol code and the gate tests |
-| `tools/re`, `tools/bds`, `tools/docs` | Reverse-engineering tools and notes, a local test server, docs generators |
+| `tools/re`, `tools/bds`, `tools/docs`, `tools/release` | Reverse-engineering tools and notes, a local test server, docs generators, the release script |
+| `installer` | The Inno Setup installer and its pictures |
 | `docs/` | The documentation website |
 
 See [Project layout](https://minecraft.parasitegames.studio/dev/layout/).

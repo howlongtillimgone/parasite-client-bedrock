@@ -3,7 +3,21 @@
 What changed in each version. Parasite Client follows the game: each release names the Minecraft version it was
 tested with.
 
-## Unreleased
+## 0.2.0: installer and one-click updates
+
+*Tested with Minecraft: Bedrock Edition 1.26.70.3 (Windows, GDK).*
+
+### New
+- **An installer.** [Download it](../getting-started/install.md) and run it: it installs for your Windows account
+  (no admin rights), adds a Start menu entry, and keeps your settings when you update or reinstall. Uninstalling asks
+  before removing your settings.
+- **One-click updates.** The launcher checks for a new version when it starts and every 6 hours, by downloading one
+  small file from GitHub. When there is one, Home shows what's new with an **Update now** button: it downloads the
+  installer, checks its SHA-256 (and its signature, once releases are signed), installs it quietly and opens again.
+  Nothing installs until you click. See [Updates](../using/updates.md).
+- **Settings → Updates:** your version, **Check for updates**, and a switch for the automatic checks.
+- After an update, Home says when the game still has the old client loaded, so you can **Reload client**.
+- The client DLL now carries its version and ParasiteGames details in its file properties.
 
 ### Fixes
 - **Unreadable settings files are kept.** If `config.json`, `server-rules.json` or `waypoints.json` can't be read,

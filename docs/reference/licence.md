@@ -12,7 +12,7 @@ share its source under the same licence. The full text is in
 ## The art: all rights reserved
 
 The ParasiteGames emblem and the smoke and vein pictures (in `client/res` and `launcher/Assets`, and the banner,
-logo and favicon made from them) are © ParasiteGames. They're included so the project builds and looks as intended,
+logo, favicon and installer pictures made from them) are © ParasiteGames. They're included so the project builds and looks as intended,
 but you may not reuse them elsewhere. **If you fork the project, replace them with your own art.** Details in
 [`ASSETS-LICENSE.md`](https://github.com/howlongtillimgone/parasite-client-bedrock/blob/main/ASSETS-LICENSE.md).
 

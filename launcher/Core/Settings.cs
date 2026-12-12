@@ -14,6 +14,10 @@ namespace Parasite.Launcher.Core
         /// <summary>Home's quick toggles before favourites existed (launcher-only). Turned into the client's favourites once.</summary>
         public static List<string> Pinned = new List<string> { "move.fly", "vision.fullbright", "vision.xray", "view.zoom", "hud.keystrokes" };
         public static bool PinsMoved;
+        /// <summary>Look for a new version on start and every 6 hours (Settings > Updates).</summary>
+        public static bool CheckUpdates = true;
+        /// <summary>Set just before an update installs: the version it came from, so the new launcher can say what happened.</summary>
+        public static string UpdatingFrom = "";
 
         static string File_ => Path.Combine(Paths.Data, "launcher.json");
 
@@ -29,6 +33,8 @@ namespace Parasite.Launcher.Core
                 var pins = Json.Arr(o, "pinned").OfType<string>().ToList();
                 if (Json.Get(o, "pinned") != null) Pinned = pins;
                 PinsMoved = Json.Bool(o, "pinsMoved");
+                CheckUpdates = Json.Get(o, "checkUpdates") is bool cu ? cu : true;
+                UpdatingFrom = Json.Str(o, "updatingFrom");
             }
             catch (Exception e) { Log.Line("Settings unreadable: " + e.Message); }
         }
@@ -42,6 +48,8 @@ namespace Parasite.Launcher.Core
                 ["lastTab"] = LastTab,
                 ["pinned"] = Pinned.ToArray(),
                 ["pinsMoved"] = PinsMoved,
+                ["checkUpdates"] = CheckUpdates,
+                ["updatingFrom"] = UpdatingFrom ?? "",
             };
             try { File.WriteAllText(File_, Json.Write(o)); } catch (IOException) { }
         }

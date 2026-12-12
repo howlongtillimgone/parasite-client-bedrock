@@ -86,6 +86,7 @@ parasite-client-bedrock/
 │   │   ├── ClientState.cs           The state JSON, typed
 │   │   ├── Profiles.cs              data\profiles: save, apply (as pipe commands), delete
 │   │   ├── GameKeys.cs              The game's own key bindings from options.txt, for clash checks
+│   │   ├── Updater.cs               One-click updates from GitHub Releases; Authenticode checks
 │   │   ├── SelfTest.cs              --selftest: the launcher against made-up client states
 │   │   ├── GameTestCli.cs           --gametest: runs the in-game self-test and waits for the report
 │   │   └── CrashCatcher.cs          Saves a crash dump if the game crashes during --gametest
@@ -116,6 +117,9 @@ parasite-client-bedrock/
 │   │   └── entt_names-1.26.70.txt   Every EnTT type name in that build
 │   ├── bds/
 │   │   └── start-test-server.ps1    Local Bedrock Dedicated Server for SERVER-mode testing
+│   ├── release/
+│   │   ├── make_release.ps1         Builds, signs and publishes a release (see Releasing)
+│   │   └── make_installer_art.py    The installer's wizard pictures from the launcher art
 │   └── docs/
 │       ├── gen_features.py          Generates docs/using/features.md from client/src/modules
 │       └── make_banner.py           Builds the docs banner, emblem and favicon from the launcher art

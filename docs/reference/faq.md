@@ -56,8 +56,8 @@ See [Game version mismatch](troubleshooting.md#game-version-mismatch).
 
 - **It doesn't change any game files.** The client works in the game's memory while it runs. Unload it or close the game and it's gone.
 - **It only writes to its own data folder**: settings, logs, screenshots and so on. See [Files and settings](files.md).
-- **It doesn't go online.** There's no account, no statistics and no downloads. Discord Status talks to the Discord app on your PC, and chat features send chat through the game itself.
-- **It's open source.** You build it yourself from code you can read.
+- **It only goes online to check for updates.** The launcher downloads one small file from GitHub when it starts and every 6 hours, and sends nothing about you; you can switch it off in **Settings → Updates** ([details](../using/updates.md#privacy)). There's no account and no statistics. Discord Status talks to the Discord app on your PC, and chat features send chat through the game itself.
+- **It's open source.** You can read every line, and build it yourself if you'd rather not run the installer.
 
 Security software may warn about the launcher, because loading code into another program is what injectors do.
 
@@ -69,9 +69,9 @@ No. The client keeps running in the game after you close the launcher, and ++ins
 
 1. Unload the client (**Unload** in the launcher) or close Minecraft.
 2. Close the launcher.
-3. Delete the Parasite Client folder, including its `data` folder.
+3. In Windows **Settings → Apps → Installed apps**, find **Parasite Client** and click **Uninstall**. It asks whether to remove your settings too.
 
-That's all. Nothing was installed into Windows or into Minecraft, and auto-inject is only a launcher setting, so nothing starts with Windows.
+If you built it from source, delete the source folder (including its `data` folder) instead. Nothing goes into Minecraft, and auto-inject is only a launcher setting, so nothing starts with Windows.
 
 !!! tip
     If the game ever crashed while an overpowered feature was on (for example while flying), open that world once with the client loaded before you uninstall. The client puts the game's own values back.
@@ -86,4 +86,4 @@ The code is licensed under the GNU General Public License v3.0. That means anyon
 
 ## Is there a download?
 
-Not yet. For now you build it from source: see [Install and first run](../getting-started/install.md#getting-it).
+Yes: [download the installer](https://github.com/howlongtillimgone/parasite-client-bedrock/releases/latest/download/ParasiteClient-Setup.exe), or see [Install and first run](../getting-started/install.md#download-and-install). After that, the launcher [updates itself](../using/updates.md) when you click **Update now**.

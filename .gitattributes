@@ -11,5 +11,6 @@
 *.png  binary
 *.jpg  binary
 *.ico  binary
+*.bmp  binary
 *.ttf  binary
 *.lib  binary

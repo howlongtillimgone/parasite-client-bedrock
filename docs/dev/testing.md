@@ -45,9 +45,10 @@ It checks, among other things, that:
 - switches, settings, key buttons, stars and the HUD look controls send the right pipe commands, one per change;
 - Right Shift and Insert can't be bound;
 - profiles save and apply as commands, and the Tools and Settings pages list what they should;
-- with no client connected there are no feature cards.
+- with no client connected there are no feature cards;
+- the [updater](../using/updates.md) offers only newer versions, refuses a wrong SHA-256, a wrong size, a link that isn't a GitHub download and a broken or mismatched signature, never offers updates to a copy built from source, and starts the installer with the right switches. It uses a made-up `latest.json` and a tiny download server on `127.0.0.1`, so it needs no internet.
 
-Results go to `<folder>\selftest.txt` (a `PASS` or `FAIL` line per check, then the totals), with a PNG of each page (`1-home.png` to `7-features-offline.png`) in the same folder. Exit code 0 means everything passed.
+Results go to `<folder>\selftest.txt` (a `PASS` or `FAIL` line per check, then the totals), with a PNG of each page (`1-home.png` to `8b-settings-updates.png`) in the same folder. Exit code 0 means everything passed.
 
 ## In-game self-test
 

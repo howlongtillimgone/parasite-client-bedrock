@@ -23,7 +23,19 @@ The Home chip says *Minecraft for Windows not found*.
 
 ## ParasiteClient.dll is missing
 
-The Home chip says *ParasiteClient.dll missing* and the main button is greyed out. The launcher needs `ParasiteClient.dll` in the same folder as `ParasiteLauncher.exe`. [Build the solution](../dev/building.md), and start the launcher from `bin\Release\`.
+The Home chip says *ParasiteClient.dll missing* and the main button is greyed out. The launcher needs `ParasiteClient.dll` in the same folder as `ParasiteLauncher.exe`.
+
+- **Installed copy:** run the [installer](../getting-started/install.md#download-and-install) again. If the file keeps disappearing, your antivirus may be removing it: see [Windows or antivirus blocks it](#windows-or-antivirus-blocks-it).
+- **Built from source:** [build the solution](../dev/building.md), and start the launcher from `bin\Release\`.
+
+## Windows or antivirus blocks it
+
+- **"Windows protected your PC" when you run the installer:** click **More info**, then **Run anyway**. Releases aren't code-signed yet. See [Windows protected your PC](../getting-started/install.md#windows-protected-your-pc), which also shows how to check the download's SHA-256.
+- **Your antivirus flags, quarantines or blocks the launcher or the DLL:** programs that load code into another program look suspicious to antivirus software. Whether to allow it is your call; the source is public. If you allow it, restore the file from quarantine (or reinstall) and add the Parasite Client folder as an exception in your antivirus.
+
+## An update didn't install
+
+The Update box on Home says why. [Updates: if an update goes wrong](../using/updates.md#if-an-update-goes-wrong) lists each message and what to do. You can always download the newest installer from the [release page](https://github.com/howlongtillimgone/parasite-client-bedrock/releases/latest) and run it over the top: your settings stay.
 
 ## Injection fails
 

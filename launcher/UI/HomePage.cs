@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
@@ -24,6 +25,17 @@ namespace Parasite.Launcher.UI
         readonly Dictionary<string, FeatureCard> quick = new Dictionary<string, FeatureCard>();
         const int QuickMax = 6;   // more favourites: a link to the Features page's Favourites
         public IEnumerable<string> QuickIds => quick.Keys.ToList();   // self-test
+
+        // ---- update banner (Updater): shown when a newer version is out, while it downloads, and if it failed
+        readonly Border updateBanner = new Border { Visibility = Visibility.Collapsed };
+        readonly TextBlock updateTitle = Ui.T("", 16, Ui.Text, bold: true), updateDetail = Ui.Detail("", Ui.Soft);
+        readonly Border updateBar = new Border { Height = 4, CornerRadius = new CornerRadius(2), HorizontalAlignment = HorizontalAlignment.Left, Width = 0 };
+        readonly Grid updateTrack = new Grid { Height = 4, Margin = new Thickness(0, 10, 0, 0), Visibility = Visibility.Collapsed };
+        readonly WrapPanel updateButtons = new WrapPanel { Margin = new Thickness(0, 12, 0, 0) };
+        public Button UpdateNow { get; private set; }
+        public bool UpdateBannerShown => updateBanner.Visibility == Visibility.Visible;   // self-test
+        public string UpdateBannerText => updateTitle.Text + " " + updateDetail.Text;     // self-test
+        public string ChipText => string.Join(" | ", chips.Children.OfType<StackPanel>().SelectMany(p => p.Children.OfType<TextBlock>()).Select(t => t.Text));   // self-test
 
         public HomePage()
         {
@@ -71,6 +83,7 @@ namespace Parasite.Launcher.UI
 
             // ---- right column (scrolls when it doesn't fit)
             var col = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+            col.Children.Add(BuildUpdateBanner());
             col.Children.Add(Section("Mode", modeBox));
             col.Children.Add(Section("Quick toggles", quickBox));
             col.Children.Add(Section("Profiles", profileBox));
@@ -78,6 +91,60 @@ namespace Parasite.Launcher.UI
             var colScroll = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = col };
             Grid.SetColumn(colScroll, 2);
             Children.Add(colScroll);
+        }
+
+        UIElement BuildUpdateBanner()
+        {
+            var sp = new StackPanel();
+            sp.Children.Add(Ui.Eyebrow("Update", Ui.Gold));
+            updateTitle.Margin = new Thickness(0, 6, 0, 2);
+            sp.Children.Add(updateTitle);
+            sp.Children.Add(updateDetail);
+            updateTrack.Children.Add(new Border { Background = Ui.B(Ui.Line), CornerRadius = new CornerRadius(2) });
+            updateBar.Background = Ui.B(Ui.RedHi);
+            updateTrack.Children.Add(updateBar);
+            sp.Children.Add(updateTrack);
+            UpdateNow = Ui.Btn("PrimaryButton", "Update now", () => Updater.InstallNow(), "Downloads the new version, checks it and installs it. The launcher closes and opens again.");
+            UpdateNow.Margin = new Thickness(0, 0, 10, 0);
+            var notes = Ui.Btn("GhostButton", "What's new", () =>
+            {
+                var url = Updater.Latest?.Notes ?? Updater.ReleasesPage;
+                if (Updater.AllowedUrl(url) || url.StartsWith("https://")) System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true });
+            });
+            notes.Margin = new Thickness(0, 0, 10, 0);
+            var later = Ui.Btn("GhostButton", "Not now", () => { Updater.DismissedVersion = Updater.Latest?.Text; updateBanner.Visibility = Visibility.Collapsed; });
+            updateButtons.Children.Add(UpdateNow);
+            updateButtons.Children.Add(notes);
+            updateButtons.Children.Add(later);
+            sp.Children.Add(updateButtons);
+            updateBanner.Child = sp;
+            updateBanner.Background = Ui.B("#D9140F11");
+            updateBanner.BorderBrush = Ui.B(Ui.Gold);
+            updateBanner.BorderThickness = new Thickness(1);
+            updateBanner.CornerRadius = new CornerRadius(Ui.RM);
+            updateBanner.Padding = new Thickness(18, 14, 18, 14);
+            updateBanner.Margin = new Thickness(0, 0, 0, 14);
+            return updateBanner;
+        }
+
+        void RefreshUpdateBanner(GameState g)
+        {
+            var phase = Updater.State;
+            var r = Updater.Latest;
+            bool show = r != null && r.Version > Updater.Current && r.Text != Updater.DismissedVersion
+                        && (phase == Updater.Phase.Available || phase == Updater.Phase.Downloading || phase == Updater.Phase.Installing || phase == Updater.Phase.Failed);
+            updateBanner.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+            if (!show) return;
+            updateTitle.Text = phase == Updater.Phase.Installing ? $"Installing Parasite Client {r.Text}" : $"Parasite Client {r.Text} is out";
+            var game = string.IsNullOrEmpty(r.TestedGame) ? "" : $"Tested with Minecraft {r.TestedGame}" + (g.Installed && !string.IsNullOrEmpty(g.Version) && g.Version != r.TestedGame ? $" (yours is {g.Version})." : ".");
+            updateDetail.Text = phase == Updater.Phase.Available ? (game + " You have " + Updater.CurrentText + ".").Trim()
+                              : Updater.Message;
+            updateDetail.Foreground = Ui.B(phase == Updater.Phase.Failed ? Ui.Warn : Ui.Soft);
+            bool moving = phase == Updater.Phase.Downloading || phase == Updater.Phase.Installing;
+            updateTrack.Visibility = moving ? Visibility.Visible : Visibility.Collapsed;
+            updateBar.Width = Math.Max(0, Updater.Progress) * Math.Max(1, updateTrack.ActualWidth > 0 ? updateTrack.ActualWidth : 600);
+            updateButtons.Visibility = moving ? Visibility.Collapsed : Visibility.Visible;
+            UpdateNow.Content = (phase == Updater.Phase.Failed ? "Try again" : "Update now").ToUpperInvariant();
         }
 
         static Border Section(string title, UIElement body)
@@ -105,6 +172,8 @@ namespace Parasite.Launcher.UI
 
         public override void Refresh(ClientState s, GameState g)
         {
+            RefreshUpdateBanner(g);
+
             // status chips
             chips.Children.Clear();
             if (!g.Installed) chips.Children.Add(Chip("", Ui.Warn, "Minecraft for Windows not found", "install it from the Xbox app"));
@@ -116,6 +185,9 @@ namespace Parasite.Launcher.UI
             chips.Children.Add(Chip(g.Pid != 0 ? "" : "", g.Pid != 0 ? Ui.Green : Ui.Dim, g.Pid != 0 ? "Running" : "Not running"));
             chips.Children.Add(Chip(g.ClientLoaded ? "" : "", g.ClientLoaded ? Ui.Green : Ui.Dim,
                 g.ClientLoaded ? (s.Live ? "Client loaded" : "Client loaded - connecting…") : "Client not loaded"));
+            // After an update the game may still run the old client: Reload swaps in the new one.
+            if (s.Live && !string.IsNullOrEmpty(s.ClientVersion) && s.ClientVersion != Updater.CurrentText && !Paths.FromSource)
+                chips.Children.Add(Chip("\uE895", Ui.Gold, "The game has client " + s.ClientVersion, "Reload client to use " + Updater.CurrentText));
             if (!System.IO.File.Exists(Paths.ClientDll)) chips.Children.Add(Chip("", Ui.Warn, "ParasiteClient.dll missing", "build the solution first"));
 
             // buttons

@@ -19,3 +19,7 @@ site/
 .vscode/
 Thumbs.db
 desktop.ini
+
+# releases (tools/release/make_release.ps1) and code signing settings (installer/signing.example.json)
+dist/
+installer/signing.json

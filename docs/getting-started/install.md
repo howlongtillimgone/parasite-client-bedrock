@@ -1,40 +1,68 @@
 # Install and first run
 
-This page covers what you need, how to get Parasite Client onto your PC, and what happens the first time you load it into Minecraft. It takes about five minutes once the client is built.
+This page covers what you need, how to install Parasite Client, and what happens the first time you load it into Minecraft. It takes about five minutes.
 
 ## Requirements
 
 | You need | Details |
 |---|---|
-| Windows | Windows 10 or 11, 64-bit. |
+| Windows | Windows 10 (version 1809 or newer) or Windows 11, 64-bit. |
 | Minecraft | **Minecraft: Bedrock Edition for Windows**, the current version from the Microsoft Store or the Xbox app (the "GDK" build, installed under `XboxGames\Minecraft for Windows` on one of your drives). Java Edition, consoles and phones aren't supported. |
 | Game version | Tested with **1.26.70.3**. Other versions load, but features whose game data can't be found are greyed out. See [Which game versions work?](../reference/faq.md#which-game-versions-work) |
-| .NET Framework 4.7.2 | The launcher is a WPF app on .NET Framework 4.7.2, which is part of current Windows 10 and 11. There's nothing extra to install. |
+| .NET Framework 4.7.2 | The launcher is a WPF app on .NET Framework 4.7.2, which is part of Windows 10 1809 and newer. There's nothing extra to install. |
 | Graphics | Whatever the game runs on. The overlay works on DirectX 12 and DirectX 11; a few effects (frosted blur, screen effects) need DirectX 11. |
 
 !!! note "Nothing goes into the game's folder"
     Parasite Client never changes Minecraft's files. The launcher loads the client into the running game, and everything the client saves goes into its own `data` folder. See [Files and settings](../reference/files.md).
 
-## Getting it
+## Download and install
 
-There are **no pre-built downloads yet**. For now you build Parasite Client from source with Visual Studio. The steps are on the [Building](../dev/building.md) page.
+[:material-download: Download Parasite Client](https://github.com/howlongtillimgone/parasite-client-bedrock/releases/latest/download/ParasiteClient-Setup.exe){ .md-button .md-button--primary }
+[All releases and checksums](https://github.com/howlongtillimgone/parasite-client-bedrock/releases){ .md-button }
 
-A build gives you, in `bin\Release\`:
+1. **Download `ParasiteClient-Setup.exe`** (about 5 MB) with the button above. It always gets the newest version.
+2. **Run it.** If Windows says *Windows protected your PC*, see [below](#windows-protected-your-pc).
+3. **Click through the setup.** It installs for your Windows account only, so it doesn't ask for admin rights. You can add a desktop shortcut; a Start menu entry is always added.
+4. **Leave *Start Parasite Client* ticked** on the last page and click **Finish**. Then carry on with [First run](#first-run).
 
-| File | What it is |
+| What | Where |
 |---|---|
-| `ParasiteLauncher.exe` | The launcher: starts the game, loads the client and holds the full menu. |
-| `ParasiteClient.dll` | The client itself, loaded into Minecraft. Keep it next to the launcher. |
+| The launcher and the client | `%LOCALAPPDATA%\Programs\Parasite Client`: `ParasiteLauncher.exe`, `ParasiteClient.dll` (the client itself, loaded into Minecraft) and the licences. |
+| Your settings, profiles, waypoints, screenshots and logs | The `data` folder inside it. Updates and reinstalls never touch it. See [Files and settings](../reference/files.md). |
+| Start menu | **Parasite Client**. |
 
-[Build it from source](../dev/building.md){ .md-button .md-button--primary }
+### Windows protected your PC
 
-!!! warning "Antivirus and SmartScreen"
-    Programs that load code into another program often trigger Windows Defender or SmartScreen warnings. Whether you allow it is your call. You built it yourself from the source, so you can read exactly what it does.
+Releases aren't code-signed yet, so the first time you run the installer, Windows SmartScreen may show a blue box: *Windows protected your PC ... Unknown publisher*. Click **More info**, then **Run anyway**.
+
+That box appears for any new program that isn't signed with a certificate Windows already trusts. Signing is on its way: once it's ready, the publisher's name shows instead of *Unknown publisher*.
+
+To check your download is the one that was published, compare its SHA-256 with `SHA256SUMS.txt` on the [release page](https://github.com/howlongtillimgone/parasite-client-bedrock/releases/latest). In PowerShell:
+
+```powershell
+Get-FileHash "$env:USERPROFILE\Downloads\ParasiteClient-Setup.exe" -Algorithm SHA256
+```
+
+!!! warning "Antivirus"
+    Programs that load code into another program, like Parasite Client's launcher does, often look suspicious to antivirus software, and some may flag or block it. Whether you allow it is your call. The full source is on [GitHub](https://github.com/howlongtillimgone/parasite-client-bedrock), so you (or anyone) can read exactly what it does, and you can [build it yourself](../dev/building.md).
+
+### Updating
+
+The launcher tells you when there's a new version and installs it in one click: see [Updates](../using/updates.md). You can also run a newer installer over the top at any time; your settings stay.
+
+### Uninstalling
+
+Open Windows **Settings → Apps → Installed apps**, find **Parasite Client** and click **Uninstall**. Close the launcher first. The uninstaller asks whether to remove your settings, profiles, waypoints and logs too; the answer is **No** unless you choose otherwise, so they're there if you install again.
+
+The client in a running game isn't affected until you close Minecraft or unload it.
+
+!!! info "Building from source instead"
+    Developers can build Parasite Client with Visual Studio: see [Building](../dev/building.md). A copy built from source runs from `bin\Release\`, keeps its data in the repository's `data` folder, and updates with git, not the launcher.
 
 ## First run
 
-1. **Start the launcher.** Run `bin\Release\ParasiteLauncher.exe`. Only one launcher runs at a time: starting it again brings the open one to the front.
-2. **Check the Home page.** The chips under the title tell you whether Minecraft was found, which version it is ("tested" or "not tested"), whether it's running, and whether the client is loaded. If it says *ParasiteClient.dll missing*, build the solution first.
+1. **Start the launcher.** Use the Start menu (**Parasite Client**) or the installer's last page. Only one launcher runs at a time: starting it again brings the open one to the front.
+2. **Check the Home page.** The chips under the title tell you whether Minecraft was found, which version it is ("tested" or "not tested"), whether it's running, and whether the client is loaded. If it says *ParasiteClient.dll missing*, run the installer again.
 3. **Start the game and inject.** Click **Launch Minecraft & inject**. The launcher starts Minecraft, waits until its window and graphics are ready and the game has settled for a few seconds, then loads (injects) the client. If Minecraft is already open, the button says **Inject into Minecraft** instead.
 4. **Wait for "Client is running in Minecraft".** The status line under the buttons says so, the chip changes to *Client loaded*, and a mode pill appears in the launcher's top bar (it shows *CONNECTING* for a moment first).
 5. **Look at the game.** A short splash plays with the client's emblem and keys; any key or click skips it. Then a toast at the bottom right says *Parasite Client loaded - Insert: menu, Right Shift: launcher*.
@@ -72,7 +100,7 @@ You never need to restart Minecraft to update or remove the client. When the cli
 
 | Button | What it does |
 |---|---|
-| **Reload client** | Asks the client to unload, waits for it, then loads the newest `ParasiteClient.dll`. Use it after you rebuild. |
+| **Reload client** | Asks the client to unload, waits for it, then loads the newest `ParasiteClient.dll`. Use it after an update (Home reminds you) or after you rebuild. |
 | **Unload** | Removes the client from the game. |
 
 You can also unload from inside the game: **Insert → Settings → Unload client**, then **Yes, unload**.

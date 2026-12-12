@@ -1,0 +1,16 @@
+{
+  "Endpoint": "<your Artifact Signing account's endpoint, e.g. https://eus.codesigning.azure.net for East US>",
+  "CodeSigningAccountName": "<your Artifact Signing account name>",
+  "CertificateProfileName": "<your Public Trust certificate profile name>",
+  "ExcludeCredentials": [
+    "EnvironmentCredential",
+    "WorkloadIdentityCredential",
+    "ManagedIdentityCredential",
+    "SharedTokenCacheCredential",
+    "VisualStudioCredential",
+    "VisualStudioCodeCredential",
+    "AzurePowerShellCredential",
+    "AzureDeveloperCliCredential",
+    "InteractiveBrowserCredential"
+  ]
+}

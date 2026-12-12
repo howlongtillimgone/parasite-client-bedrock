@@ -15,6 +15,7 @@ them outside this project (for example in another client, a fork with its own br
 | `client/res/smoke_back.png`, `client/res/smoke_front.png`, `launcher/Assets/smoke_*.png` | Smoke backdrop layers |
 | `client/res/veins_left.png`, `client/res/veins_right.png`, `launcher/Assets/veins_*.png` | Vein backdrop art |
 | `docs/assets/banner.png`, `docs/assets/emblem.png`, `docs/assets/favicon.png` | Made from the art above |
+| `installer/art/*.bmp` | The installer's pictures, made from the art above |
 
 If you fork the project, replace these files with your own art.
 

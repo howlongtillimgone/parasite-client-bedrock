@@ -41,6 +41,10 @@ the pull request:
   client changes. Don't attach `data\selftest` pictures or logs without checking them first: they can show your
   gamertag.
 
+Releases (the installer and the launcher's updates) are made by the maintainer with `tools/release/make_release.ps1`;
+see [Releasing](https://minecraft.parasitegames.studio/dev/releasing/). Pull requests don't need to change version
+numbers.
+
 ## Code style
 
 - Follow the code around you: C++23, four spaces, `camelCase` functions, `m_` members, short comments that say why.

@@ -134,3 +134,5 @@ mkdocs build --strict
 The workflow runs both on every pull request that touches `docs/`, `mkdocs.yml`, `client/src/modules/` or `tools/docs/`, and deploys the site to GitHub Pages from `main`.
 
 [`tools/docs/make_banner.py`](https://github.com/howlongtillimgone/parasite-client-bedrock/blob/main/tools/docs/make_banner.py) rebuilds the banner, emblem and favicon in `docs/assets` from the launcher's art. It needs Pillow, and you only need it when the art changes.
+
+To make an installer and publish a release, see [Releasing](releasing.md).

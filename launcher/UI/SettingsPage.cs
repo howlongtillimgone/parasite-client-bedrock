@@ -167,6 +167,29 @@ namespace Parasite.Launcher.UI
             rules.Children.Add(ruleButtons);
             body.Children.Add(Section("Server rules", rules));
 
+            // ---- updates
+            var up = new StackPanel();
+            up.Children.Add(Ui.T("This is Parasite Client " + Updater.CurrentText + ".", 14, Ui.Text));
+            updateStatus = Ui.Detail("", Ui.Soft);
+            updateStatus.Margin = new Thickness(0, 6, 0, 10);
+            up.Children.Add(updateStatus);
+            var upButtons = new WrapPanel();
+            CheckUpdatesButton = Ui.Btn("SmallButton", "Check for updates", () => Updater.CheckNow());
+            CheckUpdatesButton.Margin = new Thickness(0, 0, 8, 8);
+            upButtons.Children.Add(CheckUpdatesButton);
+            var rel = Ui.Btn("SmallButton", "All releases", () => Process.Start(new ProcessStartInfo(Updater.ReleasesPage) { UseShellExecute = true }));
+            rel.Margin = new Thickness(0, 0, 8, 8);
+            upButtons.Children.Add(rel);
+            up.Children.Add(upButtons);
+            AutoUpdateSwitch = Ui.Switch(Settings.CheckUpdates, on => { Settings.CheckUpdates = on; Settings.Save(); }, "Check for updates automatically");
+            AutoUpdateSwitch.HorizontalAlignment = HorizontalAlignment.Left;
+            AutoUpdateSwitch.Margin = new Thickness(0, 4, 0, 8);
+            up.Children.Add(AutoUpdateSwitch);
+            up.Children.Add(Ui.Detail("The launcher looks for a new version when it starts and every 6 hours, by downloading one small file (latest.json) from "
+                + "the project's GitHub releases. Nothing about you or your PC is sent. A new version is never installed until you click Update now on Home; "
+                + "it's checked against its SHA-256 (and its signature, once releases are signed) first, and your settings are kept.", Ui.Dim));
+            body.Children.Add(Section("Updates", up));
+
             // ---- launcher
             var la = new StackPanel();
             autoInject = Ui.Switch(Settings.AutoInject, on => { Settings.AutoInject = on; Settings.Save(); }, "Inject automatically whenever Minecraft starts");
@@ -202,9 +225,35 @@ namespace Parasite.Launcher.UI
 
             // ---- about
             var about = new StackPanel();
-            about.Children.Add(Ui.T("Parasite Client launcher 0.2 - by ParasiteGames.", 13, Ui.Soft));
+            about.Children.Add(Ui.T("Parasite Client " + Updater.CurrentText + " - by ParasiteGames.", 13, Ui.Soft));
             about.Children.Add(Ui.Detail("Fonts: Oswald (SIL Open Font License), Special Elite (Apache 2.0). Client libraries: Dear ImGui (MIT), MinHook (BSD-2), libhat (MIT).", Ui.Dim));
             body.Children.Add(Section("About", about));
+        }
+
+        TextBlock updateStatus;
+        public Button CheckUpdatesButton { get; private set; }
+        public CheckBox AutoUpdateSwitch { get; private set; }
+        public string UpdateStatusText => updateStatus?.Text ?? "";   // self-test
+
+        void RefreshUpdates()
+        {
+            var phase = Updater.State;
+            var r = Updater.Latest;
+            var last = Updater.LastCheck;
+            string text;
+            switch (phase)
+            {
+                case Updater.Phase.FromSource: text = "Built from source: update with git pull and build.ps1."; break;
+                case Updater.Phase.Available: text = $"Version {r?.Text} is out. Update from the banner on Home."; break;
+                case Updater.Phase.Idle: text = Settings.CheckUpdates ? "Not checked yet." : "Automatic checks are off."; break;
+                default: text = Updater.Message; break;
+            }
+            if (last != default && phase != Updater.Phase.Checking && phase != Updater.Phase.UpToDate) text += $" Last checked {last:HH:mm}.";
+            updateStatus.Text = text;
+            updateStatus.Foreground = Ui.B(phase == Updater.Phase.Failed ? Ui.Warn : phase == Updater.Phase.Available ? Ui.Gold : Ui.Soft);
+            CheckUpdatesButton.IsEnabled = phase != Updater.Phase.FromSource && !Updater.Busy;
+            AutoUpdateSwitch.IsEnabled = phase != Updater.Phase.FromSource;
+            if (AutoUpdateSwitch.IsChecked != Settings.CheckUpdates) AutoUpdateSwitch.IsChecked = Settings.CheckUpdates;
         }
 
         static Grid Hinted(TextBox box, string hint)
@@ -382,6 +431,7 @@ namespace Parasite.Launcher.UI
                 try { ShowTheme(s); } finally { applying = false; }
             }
             if (autoInject.IsChecked != Settings.AutoInject) autoInject.IsChecked = Settings.AutoInject;
+            RefreshUpdates();
             onServer.Text = !s.Live ? "" : string.IsNullOrEmpty(s.Server) ? "You're not on a server right now." : "You're on: " + s.Server;
             BuildRules(s);
             var rows = new List<Row> { new Row { Name = "Mode", Value = s.Live ? s.Mode : "-", Detail = s.Reason } };

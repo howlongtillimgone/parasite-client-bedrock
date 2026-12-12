@@ -97,6 +97,7 @@ nav:
       - Modes and fair play: using/modes.md
       - Feature catalogue: using/features.md
       - The launcher: using/launcher.md
+      - Updates: using/updates.md
       - The in-game menu: using/in-game-menu.md
       - HUD, editor and effects: using/hud.md
       - Quick Wheel: using/quick-wheel.md
@@ -111,6 +112,7 @@ nav:
       - Pipe protocol: dev/pipe-protocol.md
       - Signatures and game updates: dev/signatures.md
       - Testing: dev/testing.md
+      - Releasing: dev/releasing.md
   - Reference:
       - Files and settings: reference/files.md
       - Troubleshooting: reference/troubleshooting.md

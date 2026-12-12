@@ -10,7 +10,8 @@ hide:
 
 ![Parasite Client: overpowered in your own worlds, fair everywhere else](assets/banner.png)
 
-[Get started](getting-started/install.md){ .md-button .md-button--primary }
+[:material-download: Download](https://github.com/howlongtillimgone/parasite-client-bedrock/releases/latest/download/ParasiteClient-Setup.exe){ .md-button .md-button--primary }
+[Get started](getting-started/install.md){ .md-button }
 [Browse all 121 features](using/features.md){ .md-button }
 [Source on GitHub](https://github.com/howlongtillimgone/parasite-client-bedrock){ .md-button }
 

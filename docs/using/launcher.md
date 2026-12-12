@@ -26,7 +26,7 @@ Only one launcher runs at a time. Starting it again brings the open window to th
 
 | Control | What it does |
 |---|---|
-| Status chips | Whether Minecraft for Windows was found and which version it is (*tested* or *not tested*), whether it's running, and whether the client is loaded. Warnings appear here too, such as *ParasiteClient.dll missing*. |
+| Status chips | Whether Minecraft for Windows was found and which version it is (*tested* or *not tested*), whether it's running, and whether the client is loaded. Warnings appear here too, such as *ParasiteClient.dll missing*, or, after an update, *The game has client 0.2.0 - Reload client to use 0.3.0*. |
 | **Launch Minecraft & inject** | Starts Minecraft, waits until it has finished starting, then loads the client. When the game is already running, it says **Inject into Minecraft**. Greyed out while the game isn't found or the DLL is missing. |
 | **Reload client** | Shown while the client is loaded. Unloads it and loads the newest `ParasiteClient.dll`, without restarting the game. |
 | **Unload** | Shown while the client is loaded. Removes the client from the game. |
@@ -37,6 +37,7 @@ Only one launcher runs at a time. Starting it again brings the open window to th
 
 | Box | What it shows |
 |---|---|
+| **Update** | Only when a new version is out: the version, the Minecraft version it was tested with, and **Update now**, **What's new** and **Not now**. See [Updates](updates.md). |
 | **Mode** | The mode pill, the reason, and the gate's three checks with a tick or a cross: *Your world's files are open*, *In-game server is running*, *No server joined*. Before the client is loaded it says *NOT CONNECTED*. |
 | **Quick toggles** | Up to six of your [favourite](profiles.md#favourites) features that are allowed right now, each with its star and switch. If you have more, a link opens the Favourites list on the Features page. |
 | **Profiles** | One button per [profile](profiles.md) (up to eight). One click applies it. |
@@ -94,7 +95,7 @@ The Tools page has four sections. Most need the client loaded in the game.
 
 <figure markdown="span">
   ![The launcher's Settings page](../assets/screenshots/launcher-settings.jpg){ width="900" }
-  <figcaption>Settings: the HUD look, server rules, launcher options, diagnostics and about.</figcaption>
+  <figcaption>Settings: the HUD look, server rules, updates, launcher options, diagnostics and about.</figcaption>
 </figure>
 
 ### HUD
@@ -121,6 +122,10 @@ How every HUD item, toast, the Quick Wheel and the in-game menu look. The in-gam
 
 The ban list for server-rules features: which servers they pause on. It shows the server you're on, each listed server with a **Remove** button, and fields to add one. [Server rules](server-rules.md#changing-the-list) explains every control.
 
+### Updates
+
+Your version, what the last update check found, **Check for updates**, **All releases**, and the switch **Check for updates automatically** (on by default). See [Updates](updates.md#settings-updates).
+
 ### Launcher
 
 | Control | What it does |
@@ -144,3 +149,5 @@ The launcher's version, and the fonts and libraries it uses. Full credits are on
 ## Command-line options
 
 The launcher has two test modes for developers: `--gametest` (tests the client inside the running game) and `--selftest <folder>` (checks the launcher's pages with made-up game states, without the game). They're described on [Testing](../dev/testing.md).
+
+The installer starts it with `--updated` after a one-click update. A few more switches test updates against a feed on your own PC: see [Releasing](../dev/releasing.md#testing-updates-locally).
