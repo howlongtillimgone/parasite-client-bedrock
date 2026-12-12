@@ -47,4 +47,33 @@ fs::path logsDir() { return g_data / L"logs"; }
 fs::path screenshotsDir() { return g_data / L"screenshots"; }
 fs::path configFile() { return g_data / L"config.json"; }
 
+namespace {
+    std::mutex g_asideMutex;
+    std::vector<std::wstring> g_aside;
+}
+
+std::wstring setAside(const fs::path& file) {
+    SYSTEMTIME t{};
+    GetLocalTime(&t);
+    const std::wstring stamp = std::format(L"{:04}{:02}{:02}-{:02}{:02}{:02}", t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond);
+    std::error_code ec;
+    for (int n = 0; n < 10; ++n) {
+        const std::wstring name = file.stem().wstring() + L".unreadable-" + stamp + (n ? std::format(L"-{}", n) : L"") + file.extension().wstring();
+        const fs::path to = file.parent_path() / name;
+        if (fs::exists(to, ec)) continue;
+        fs::rename(file, to, ec);
+        if (ec) { ec.clear(); fs::copy_file(file, to, ec); }   // e.g. open in an editor: keep a copy instead
+        if (ec) return {};
+        std::lock_guard lock(g_asideMutex);
+        g_aside.push_back(name);
+        return name;
+    }
+    return {};
+}
+
+std::vector<std::wstring> takeSetAside() {
+    std::lock_guard lock(g_asideMutex);
+    return std::exchange(g_aside, {});
+}
+
 } // namespace pc::paths

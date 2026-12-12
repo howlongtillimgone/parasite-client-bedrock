@@ -283,9 +283,12 @@ void apply(const json::Value& c) {
         config::markDirty();
     } else if (cmd == "waypoints.set") {
         // The whole list for the world or server you're in (the launcher edits a copy and sends it back).
+        // "key" says which world or server the copy was made for: if you've moved on since, it's dropped.
         const std::string key = features::waypoints::currentKey();
         const auto* l = c.find("list");
-        if (!key.empty() && l && l->array()) {
+        const auto* forKey = c.find("key");
+        if (forKey && forKey->asString() != key) log::info("Waypoints: launcher edits for another world or server ignored");
+        else if (!key.empty() && l && l->array()) {
             std::vector<features::waypoints::Entry> v;
             for (const auto& e : *l->array()) {
                 const auto* p = e.find("pos"); const auto* col = e.find("colour");

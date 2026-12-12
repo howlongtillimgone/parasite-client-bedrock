@@ -117,7 +117,7 @@ A list of your saved [profiles](profiles.md), each with **Apply** and **Delete**
 | **Unload client** | Removes the client from the game. It asks *Unload now?* first: click **Yes, unload** or **Cancel**. Use the launcher to load it again. |
 
 !!! note
-    The launcher's HUD settings always use ParasiteGames red. If you change any HUD setting in the launcher, the accent colour goes back to red.
+    The accent colour is only set here. Changing HUD settings in the launcher keeps it.
 
 ## Diagnostics
 

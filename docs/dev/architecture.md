@@ -76,7 +76,7 @@ The named mutex means one client per game process: a second injection fails `Loa
 | 4 | `hooks::init` | Starts MinHook. If this fails the client unloads straight away. |
 | 5 | `gate::init` | Starts the world-file scan thread (gate signal 1). |
 | 6 | `net::init` | Hooks the socket functions (gate signal 3, ping, server names). |
-| 7 | `rules::init` | Loads `data\server-rules.json` or writes the starting list. |
+| 7 | `rules::init` | Loads `data\server-rules.json` or writes the starting list. An unreadable file is renamed to `server-rules.unreadable-<time>.json` first, never written over. |
 | 8 | `sdk::init` | Scans every signature, hooks the game's ticks, then installs the camera, chat, gameplay, game UI and render hooks. |
 | 9 | `modules::init` | Creates every feature ([`modules/Registry.cpp`](https://github.com/howlongtillimgone/parasite-client-bedrock/blob/main/client/src/modules/Registry.cpp)) and loads its saved state. |
 | 10 | `overlay::install` | Finds and hooks `Present`, `ResizeBuffers` and D3D12 `ExecuteCommandLists`. If this fails the client unloads. |

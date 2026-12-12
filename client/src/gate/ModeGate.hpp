@@ -35,7 +35,6 @@ void reportClientTick();                 // your player ticked on the client
 void reportServerLevelTick();            // an in-game server level ticked in this process
 void reportServerPlayers(int count);     // players on the in-game server, you included
 void reportLeftWorld();                  // you're leaving the world
-void reportJoin(const std::string& how); // the game joined a server
 void setJoinWatch(bool ok);              // the socket hooks are in place
 void reportRakNetJoin(const std::string& target); // a RakNet open-connection request was sent
 

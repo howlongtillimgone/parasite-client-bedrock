@@ -88,7 +88,7 @@ The Tools page has four sections. Most need the client loaded in the game.
 | **Profiles** | Save your whole setup under a name, then **Apply**, **Overwrite** or **Delete** it. | [Profiles](profiles.md#profiles) |
 | **Key binds** | Every feature that has a key, in one list, with clashes marked in red (two features) and gold (the game's own key). Click a key to change it. | [Key binds](profiles.md#key-binds) |
 | **Waypoints** | The waypoints of the world or server you're in: rename, recolour, move, add or delete them, then **Save changes**. | [Waypoints](profiles.md#waypoints) |
-| **HUD layout** | **Edit in game** opens the [live HUD editor](hud.md#the-live-hud-editor) over the game and brings Minecraft to the front. Below it, a small game-shaped canvas shows a box for each HUD item that's on: drag a box to move the item (it snaps to the edges and the middle). **Reset all positions** puts every item back. | [HUD](hud.md) |
+| **HUD layout** | **Edit in game** opens the [live HUD editor](hud.md#the-live-hud-editor) over the game and brings Minecraft to the front. Below it, a small game-shaped canvas shows a box for each HUD item that's on: drag a box to move the item (it snaps to the edges and the middle), or right-click it to put that item back where it started. **Reset all positions** puts every item back. | [HUD](hud.md) |
 
 ## Settings
 
@@ -115,7 +115,7 @@ How every HUD item, toast, the Quick Wheel and the in-game menu look. The in-gam
 | **Reset HUD positions** | Puts every HUD item back where it started. |
 
 !!! note "The accent colour"
-    The launcher always uses ParasiteGames red as the accent. If you picked another accent colour in the in-game menu's **Settings**, changing any HUD setting here sets it back to red.
+    The launcher itself is always ParasiteGames red. The game's accent colour is picked in the in-game menu's **Settings**, and changing HUD settings here keeps it.
 
 ### Server rules
 

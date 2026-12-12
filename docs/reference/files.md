@@ -59,7 +59,7 @@ Two things are worth knowing:
 - **Overpowered features never start on.** Their `enabled` value is saved, but ignored when the client loads.
 - **Screenshot Mode** always starts off too, so you never load into a game with the HUD hidden.
 
-If `config.json` can't be read, the client uses the defaults and logs a warning, and the unreadable file is replaced at the next change. Keep a copy if you edit it by hand.
+If `config.json`, `server-rules.json` or `waypoints.json` can't be read (for example a missing comma after editing by hand), the client renames it to `<name>.unreadable-<date>-<time>.json` in the same folder and starts that part fresh: the defaults, the starting server-rules list or no waypoints. Nothing is written over the old file, and a toast names the kept copy when you're next in a world. Fix the copy and rename it back, with the game closed or the client unloaded, to get its contents back.
 
 ## Resetting
 

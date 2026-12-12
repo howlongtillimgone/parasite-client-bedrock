@@ -12,19 +12,31 @@ namespace {
     bool g_dirty = false;
     ULONGLONG g_dirtyAt = 0;
     void (*g_beforeSave)() = nullptr;
+    bool g_noSave = false;   // an unreadable config.json that couldn't be set aside: never save over it
 }
 
 void setBeforeSave(void (*fn)()) { g_beforeSave = fn; }
 
 void load() {
-    std::ifstream f(paths::configFile(), std::ios::binary);
-    if (!f) { log::info("No config.json yet, using defaults"); g_root = json::Object{}; return; }
-    std::stringstream ss; ss << f.rdbuf();
+    g_root = json::Object{};
+    std::string text;
+    {
+        std::ifstream f(paths::configFile(), std::ios::binary);
+        if (!f) { log::info("No config.json yet, using defaults"); return; }
+        std::stringstream ss; ss << f.rdbuf();
+        text = ss.str();
+    }
     std::string err;
-    auto v = json::parse(ss.str(), &err);
+    auto v = json::parse(text, &err);
     if (!v || !v->isObject()) {
-        log::warn("config.json unreadable ({}), using defaults", err);
-        g_root = json::Object{};
+        if (err.empty()) err = "not a JSON object";
+        // Keep the broken file: someone may want what's in it, and the next save would replace it.
+        const std::wstring kept = paths::setAside(paths::configFile());
+        if (!kept.empty()) log::warn("config.json unreadable ({}), using defaults; the old file is kept as {}", err, toUtf8(kept));
+        else {
+            g_noSave = true;
+            log::warn("config.json unreadable ({}), using defaults; it couldn't be set aside, so changes won't be saved until the game restarts", err);
+        }
         return;
     }
     g_root = std::move(*v);
@@ -32,6 +44,7 @@ void load() {
 }
 
 void save() {
+    if (g_noSave) { g_dirty = false; return; }
     if (g_beforeSave) g_beforeSave();
     const auto path = paths::configFile();
     const auto tmp = std::filesystem::path(path).concat(L".tmp");

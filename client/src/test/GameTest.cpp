@@ -1,5 +1,6 @@
 #include "pch.hpp"
 #include "test/GameTest.hpp"
+#include "core/GameInfo.hpp"
 #include "core/Log.hpp"
 #include "core/Paths.hpp"
 #include "gate/ModeGate.hpp"
@@ -622,7 +623,9 @@ void writeReport(bool final, const std::string& last) {
     for (const auto& r : g_results) (r.r == R::Pass ? pass : r.r == R::Fail ? fail : skip)++;
     std::ofstream f(g_dir / L"report.txt", std::ios::binary | std::ios::trunc);
     const auto snap = gate::snapshot();
-    f << std::format("Parasite Client {} self-test - game {} - {} ({}) - {:.0f} s\n", PC_VERSION, PC_TESTED_GAME_VERSION, gate::modeName(snap.mode), snap.reason, (GetTickCount64() - g_startMs) / 1000.0);
+    const std::string& running = game::info().version;
+    f << std::format("Parasite Client {} self-test - game {}{} - {} ({}) - {:.0f} s\n", PC_VERSION, running.empty() ? "unknown" : running,
+                     running == PC_TESTED_GAME_VERSION ? "" : std::format(" (tested: {})", PC_TESTED_GAME_VERSION), gate::modeName(snap.mode), snap.reason, (GetTickCount64() - g_startMs) / 1000.0);
     if (!final) f << "UNFINISHED - the test was still running (last: " << last << ")\n";
     f << std::format("{} passed, {} failed, {} skipped\n\n", pass, fail, skip);
     std::string group;

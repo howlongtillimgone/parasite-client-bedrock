@@ -3,6 +3,26 @@
 What changed in each version. Parasite Client follows the game: each release names the Minecraft version it was
 tested with.
 
+## Unreleased
+
+### Fixes
+- **Unreadable settings files are kept.** If `config.json`, `server-rules.json` or `waypoints.json` can't be read,
+  the client renames it to `<name>.unreadable-<date>-<time>.json` and says so in a toast, instead of writing over it
+  at the next change. Waypoints are now saved through a temporary file too.
+- **The launcher keeps your accent colour.** Its HUD settings used to send ParasiteGames red with every change,
+  undoing an accent picked in the in-game menu.
+- **Waypoint edits stay in their world.** Unsaved edits in **Tools → Waypoints** are dropped when you leave the world
+  or server they were for, and the client ignores a save meant for somewhere else.
+- **Key-bind clash notes follow the game.** The gold notes in **Tools → Key binds** update when you rebind a control in
+  Minecraft's settings.
+- **Pause toasts when you join.** Joining a server that pauses a server-rules feature now says so; several features
+  paused for the same reason share one toast.
+- **Right-click to reset one HUD item** in **Tools → HUD layout**.
+- The in-game test report names the game version that's running, not the one the client was tested with.
+- `start-test-server.ps1` no longer claims to fetch the server matching your game: it fetches the newest, warns when
+  that isn't the tested version, and takes `-Version` to install a chosen one.
+- Removed an unused join signal from the mode gate (`gate::reportJoin`, never called). No change in behaviour.
+
 ## 0.1.0: first public release
 
 *Tested with Minecraft: Bedrock Edition 1.26.70.3 (Windows, GDK).*

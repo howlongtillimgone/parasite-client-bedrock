@@ -134,7 +134,7 @@ namespace Parasite.Launcher.UI
             layout.Children.Add(reset);
             look.Children.Add(layout);
             look.Children.Add(Ui.Detail("Move, resize and style HUD items in the game, then press Esc or Right Shift. Tools > HUD layout explains how. "
-                + "The accent is ParasiteGames red, in the launcher and in the game.", Ui.Dim));
+                + "The accent colour is picked in the in-game menu's Settings; changes here keep it.", Ui.Dim));
             body.Children.Add(Section("HUD", look));
 
             // ---- server rules
@@ -323,7 +323,7 @@ namespace Parasite.Launcher.UI
             lookEdited = System.DateTime.Now;
             ClientLink.Send(new Dictionary<string, object>
             {
-                ["cmd"] = "theme", ["accent"] = new object[] { 0xDC / 255.0, 0x2A / 255.0, 0x22 / 255.0 },
+                ["cmd"] = "theme",   // no accent: the game's accent colour is picked in the in-game menu and stays as it is
                 ["hudBg"] = System.Math.Round(hudBg.Value, 2), ["scale"] = System.Math.Round(hudScale.Value, 2),
                 ["hudRounding"] = System.Math.Round(hudRound.Value), ["hudShadow"] = hudShadow.IsChecked == true,
                 ["hudBgColour"] = new object[] { hudBgColour.R / 255.0, hudBgColour.G / 255.0, hudBgColour.B / 255.0 },

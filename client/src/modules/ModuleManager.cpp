@@ -3,6 +3,7 @@
 #include "modules/Registry.hpp"
 #include "core/Config.hpp"
 #include "core/Log.hpp"
+#include "core/Paths.hpp"
 #include "gate/ModeGate.hpp"
 #include "rules/ServerRules.hpp"
 #include "input/Input.hpp"
@@ -16,6 +17,15 @@ namespace {
     std::array<bool, 256> g_keyWasDown{};
     gate::Mode g_lastMode = gate::Mode::Server;
     std::unordered_map<Module*, bool> g_wasActive;   // server-rules features: running last frame
+    std::unordered_map<Module*, std::string> g_pauseSaid;   // server-rules features: the server and reason last told in a toast
+    ULONGLONG g_inWorldSince = 0;                    // when you last came into a world (0 = not in one)
+
+    // "Freelook", "Freelook and Hitboxes", "Freelook, Hitboxes and Waypoints"
+    std::string joinNames(const std::vector<std::string>& names) {
+        std::string s;
+        for (size_t i = 0; i < names.size(); ++i) s += (i == 0 ? "" : i + 1 == names.size() ? " and " : ", ") + names[i];
+        return s;
+    }
 
     struct NoticeEntry { std::string text; ImVec4 color; ULONGLONG at; };
     std::mutex g_noticeMutex;
@@ -88,22 +98,40 @@ void frame() {
         g_lastMode = mode;
     }
 
+    const bool inWorld = gate::snapshot().signals.inWorld == gate::Tri::Yes;
+    const ULONGLONG now = GetTickCount64();
+    if (!inWorld) g_inWorldSince = 0;
+    else if (!g_inWorldSince) g_inWorldSince = now;
+    // A moment after you come into a world the server is known, so a pause toast names the right reason.
+    const bool settled = inWorld && now - g_inWorldSince > 1500;
+
+    // Files that couldn't be read and were kept aside at start-up: say so once you can see the HUD.
+    if (inWorld)
+        for (const auto& name : paths::takeSetAside())
+            notify(std::format("A settings file couldn't be read: kept as {}", toUtf8(name)), ui::gold());
+
     // 1. Enforce the gate: anything not allowed in this mode is switched off now.
-    //    Server-rules features pause instead (still on, not run) and say so when a server's rules stop them.
+    //    Server-rules features pause instead (still on, not run) and say so when a server's rules stop them:
+    //    when they get paused while you play, and when you join a server where they're paused already.
+    std::vector<std::pair<std::string, std::vector<std::string>>> pausedNow;   // reason -> feature names, for one toast each
     for (Module* m : g_all) {
         if (m->scope() == gate::Scope::Restricted && m->available()) {
             const bool active = m->enabled() && m->permitted();
             bool& was = g_wasActive[m];
-            if (was && !active) {
-                m->onPause();
-                if (m->enabled() && gate::snapshot().signals.inWorld == gate::Tri::Yes) {
-                    const auto v = rules::verdict(m->id());
-                    const std::string why = v.rule == gate::ServerRule::Banned ? std::format("banned on {}", v.bannedBy) : "this server isn't identified";
-                    log::info("{} paused: {}", m->name(), why);
-                    notify(std::format("{} paused: {}", m->name(), why), ui::modeColor(mode));
-                }
-            }
+            if (was && !active) m->onPause();
             was = active;
+            std::string& said = g_pauseSaid[m];
+            if (active || !m->enabled() || !inWorld) { said.clear(); continue; }
+            if (!settled) continue;
+            const auto v = rules::verdict(m->id());
+            const std::string why = v.rule == gate::ServerRule::Banned ? std::format("banned on {}", v.bannedBy) : "this server isn't identified";
+            const std::string tag = rules::identityText() + "|" + why;
+            if (said == tag) continue;
+            said = tag;
+            log::info("{} paused: {}", m->name(), why);
+            auto it = std::find_if(pausedNow.begin(), pausedNow.end(), [&](const auto& p) { return p.first == why; });
+            if (it == pausedNow.end()) pausedNow.push_back({ why, { m->name() } });
+            else it->second.push_back(m->name());
             continue;
         }
         if (m->enabled() && (!m->permitted() || !m->available()) && !m->alwaysOn()) {
@@ -115,6 +143,8 @@ void frame() {
             }
         }
     }
+    for (const auto& [why, names] : pausedNow)
+        notify(std::format("{} paused: {}", joinNames(names), why), ui::modeColor(mode));
 
     // 2. Keybinds: only while playing (no chat/inventory/menu open), never for features the gate forbids.
     const bool canBind = input::gameplayFocus() && !input::menuOpen();

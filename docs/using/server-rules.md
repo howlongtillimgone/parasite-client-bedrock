@@ -75,7 +75,7 @@ A paused feature is still switched **on**, but doesn't run. In practice:
 
 - It stops acting at once. Freelook and Snap Look hand the camera back; HUD items and markers stop drawing.
 - Its key does nothing.
-- If it was running when it got paused (for example you added a rule for the server you're on, or the server moved you to another address), a toast says why: *Freelook paused: banned on The Hive* or *Freelook paused: this server isn't identified*. A feature that was already paused when you joined (it is on the title screen, which isn't a known server) doesn't get a toast.
+- A toast says why: when you join a server where it's paused, when you switch it on there, and when it gets paused while you play (for example you added a rule for the server you're on, or the server moved you to another address). For example *Freelook paused: banned on The Hive* or *Freelook paused: this server isn't identified*. Several features paused for the same reason share one toast: *Freelook and Hitboxes paused: banned on The Hive*.
 - The launcher's card says *Paused: banned on The Hive* in gold. The in-game menu's card is tagged **SERVER RULES - PAUSED**. The Active Features list shows it greyed out with *(paused)*.
 - It **comes back by itself** as soon as it's allowed again, for example when you leave that server. You don't need to switch it on again.
 
@@ -126,5 +126,5 @@ The list is saved in `server-rules.json` in the [data folder](../reference/files
 - A rule needs a `match` and at least one feature; rules without them are skipped.
 - The client reads the file when it loads. After editing it by hand, **Reload client** in the launcher (or unload and inject again).
 
-!!! danger "Keep the file valid JSON"
-    If the client can't read the file (for example a missing comma), it goes back to the starting list and **writes it over your file**. Keep a copy before you edit by hand.
+!!! warning "Keep the file valid JSON"
+    If the client can't read the file (for example a missing comma), it goes back to the starting list. Your file isn't lost: it's renamed to `server-rules.unreadable-<date>-<time>.json` in the same folder, and a toast says so. Fix it and rename it back to `server-rules.json`, then reload the client.

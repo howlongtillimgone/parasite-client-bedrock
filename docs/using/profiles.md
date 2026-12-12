@@ -83,7 +83,7 @@ The launcher's **Tools → Key binds** list shows every feature that has a key, 
 | *hold* | grey | A hold-key feature, like Zoom. |
 | *press* | grey | A one-press feature, like Screenshot. |
 
-The game's own keys come from Minecraft's settings file (`options.txt`, in the most recently used of your Minecraft user folders). The launcher and the client only read it; they never change it.
+The game's own keys come from Minecraft's settings file (`options.txt`, in the most recently used of your Minecraft user folders). The launcher and the client only read it; they never change it. Minecraft saves the file when you leave its settings, and the gold notes follow within a couple of seconds.
 
 Features without a key aren't in this list. Bind them on the Features page or in the in-game menu first. The in-game menu and the Quick Wheel give the same warnings as text when you bind a key, for example *now on G - also used by Snap Look*.
 
@@ -113,5 +113,7 @@ The launcher's **Tools → Waypoints** section edits the list for the world or s
 | **Add one here** | Adds a waypoint where you're standing, straight away (through the Add Waypoint feature). |
 | **Add at coordinates** | Adds a row at 0 64 0 for you to fill in. |
 | **Save changes** | Sends the whole list to the game. Edits aren't applied until you click it. |
+
+Edits belong to the world or server you made them in. If you leave it before clicking **Save changes**, they're dropped (the section says so) and the list switches to where you are now, so they can't end up in the wrong world.
 
 Waypoints only show in the game while the **Waypoints** feature is on. All waypoints live in `waypoints.json` in the [data folder](../reference/files.md).

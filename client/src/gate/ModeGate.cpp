@@ -38,9 +38,8 @@ std::string g_lastJoinTarget;           // guarded by g_mutex
 
 // ---- signal 2 + in-world: from the game-data layer -----------------------------------------
 bool g_hookClient = false, g_hookServer = false;
-std::atomic<ULONGLONG> g_lastClientTick{0}, g_lastServerTick{0}, g_lastPlayersAt{0}, g_leftAt{0}, g_gameJoinAt{0};
+std::atomic<ULONGLONG> g_lastClientTick{0}, g_lastServerTick{0}, g_lastPlayersAt{0}, g_leftAt{0};
 std::atomic<int> g_lastPlayers{-1};
-std::string g_gameJoinHow;   // guarded by g_mutex
 
 // --- handle scan ---
 constexpr ULONG SystemExtendedHandleInformation = 64;
@@ -195,7 +194,7 @@ void update() {
 
     if (!g_joinWatchOk) s.remoteJoinSeen = Tri::Unknown;
     else {
-        const ULONGLONG join = std::max(g_lastJoinAt.load(), g_gameJoinAt.load());
+        const ULONGLONG join = g_lastJoinAt.load();
         // A join that happened after this world opened means we are a client of some server.
         s.remoteJoinSeen = (join != 0 && join >= (session ? g_worldSince : 0)) ? Tri::Yes : Tri::No;
     }
@@ -227,7 +226,6 @@ void update() {
     g_snap.serverDetail = !g_hookServer ? "server tick hook missing for this game version" :
         std::format("last in-game server tick {}; {} player(s) there", ago(sTick), g_lastPlayers.load());
     g_snap.inWorldDetail = !g_hookClient ? "player tick hook missing for this game version" : std::format("last player tick {}", ago(cTick));
-    if (g_gameJoinAt.load() && g_snap.lastJoinTarget.empty()) g_snap.lastJoinTarget = g_gameJoinHow;
 }
 
 Mode mode() { return (Mode)g_modeAtomic.load(); }
@@ -267,15 +265,6 @@ void reportLeftWorld() {
     g_leftAt = GetTickCount64();
     g_modeAtomic = (int)Mode::Server;     // drop at once; update() confirms on its next pass
     g_lastEval = 0;
-}
-
-void reportJoin(const std::string& how) {
-    g_gameJoinAt = GetTickCount64();
-    g_modeAtomic = (int)Mode::Server;
-    g_lastEval = 0;
-    std::lock_guard lock(g_mutex);
-    g_gameJoinHow = how;
-    log::info("Gate: {}", how);
 }
 
 } // namespace pc::gate

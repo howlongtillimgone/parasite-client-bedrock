@@ -78,7 +78,7 @@ You can change the look in two places, which stay in sync: the launcher's **Sett
 | **Accent edge** | On, off | On | The red-to-gold stripe on panels (ParasiteGames style). |
 | **Text shadow** | On, off | On | A soft shadow behind HUD text. |
 | **Splash on load** | On, off | On | Plays the [splash](#the-splash) when the client loads. |
-| **Accent colour** | Colour picker | ParasiteGames red | In-game menu **Settings** only. The launcher always uses ParasiteGames red, and changing any HUD setting there sets it back. |
+| **Accent colour** | Colour picker | ParasiteGames red | In-game menu **Settings** only. Changing HUD settings in the launcher keeps it. |
 
 ### Per-item style
 
@@ -134,7 +134,7 @@ The game's own **hotbar**, **chat**, **scoreboard**, **boss bars** and **titles*
 
 ### The launcher's layout canvas
 
-The launcher's **Tools → HUD layout** also has a small game-shaped canvas with a box for each HUD item that's on. Drag a box to move the item; it snaps to the edges and the middle. **Reset all positions** puts everything back.
+The launcher's **Tools → HUD layout** also has a small game-shaped canvas with a box for each HUD item that's on. Drag a box to move the item; it snaps to the edges and the middle. Right-click a box to put that item back where it started. **Reset all positions** puts everything back.
 
 ## Sound effects
 

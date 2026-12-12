@@ -191,7 +191,29 @@ namespace Parasite.Launcher.Core
                 w.RefreshNow(); Pump(300);
                 Check(tp.BindRows >= 3 && tp.ClashCount >= 1, "key binds listed with a clash", $"{tp.BindRows} rows, {tp.ClashCount} clash(es)");
                 Check(tp.WaypointRows == 2, "waypoints listed", tp.WaypointRows.ToString());
+                // Waypoint edits belong to one world: saving says which, and leaving it drops what wasn't saved
+                ClientLink.Sent.Clear();
+                Click(tp.AddWaypointAt); Pump(100);
+                Click(tp.SaveWaypointsButton);
+                var wset = ClientLink.Sent.LastOrDefault(x => x.Contains("\"cmd\":\"waypoints.set\""));
+                Check(tp.WaypointRows == 3 && wset != null && Json.Str(Json.Parse(wset), "key") == "world:abc",
+                      "saving waypoints sends the list with the world it belongs to", wset);
+                Click(tp.AddWaypointAt); Pump(100);
+                ClientLink.Sent.Clear();
+                var elsewhere = Fake("SINGLE-PLAYER");
+                ((Dictionary<string, object>)elsewhere["waypoints"])["key"] = "world:other";
+                ((Dictionary<string, object>)elsewhere["waypoints"])["list"] = new List<object>();
+                ClientLink.FakeState = elsewhere;
+                w.RefreshNow(); Pump(300);
+                Check(tp.WaypointRows == 1 && tp.WaypointStatus.Contains("dropped") && !ClientLink.Sent.Any(x => x.Contains("waypoints.set")),
+                      "unsaved waypoint edits are dropped when you go to another world", $"{tp.WaypointRows} row(s), \"{tp.WaypointStatus}\"");
+                ClientLink.FakeState = Fake("SINGLE-PLAYER");
+                w.RefreshNow(); Pump(300);
+                Check(tp.WaypointRows == 2, "back in the first world, its waypoints show again", tp.WaypointRows.ToString());
                 Check(tp.LayoutBoxes >= 3, "HUD layout shows the items on screen", tp.LayoutBoxes.ToString());
+                ClientLink.Sent.Clear();
+                tp.ResetItem("hud.fps");
+                Check(ClientLink.Sent.Contains("{\"cmd\":\"hud.reset\",\"id\":\"hud.fps\"}"), "right-clicking an item in the HUD layout sends hud.reset", string.Join(" ", ClientLink.Sent));
                 ClientLink.Sent.Clear();
                 Click(tp.EditInGame);
                 Check((tp.EditInGame.Content as string) == "EDIT IN GAME" && ClientLink.Sent.Contains("{\"cmd\":\"hudEdit\",\"on\":true}"), "Tools > Edit in game sends hudEdit", string.Join(" ", ClientLink.Sent));
@@ -224,6 +246,7 @@ namespace Parasite.Launcher.Core
                       "picking Minimal sends hudPreset 1 (and the other HUD fields)", ClientLink.Sent.LastOrDefault());
                 Check(Json.Get(th, "hudBg") != null && Json.Get(th, "hudRounding") != null && Json.Get(th, "hudShadow") is bool && Json.Get(th, "scale") != null,
                       "the theme command keeps panel opacity, rounding, shadow and size");
+                Check(Json.Get(th, "accent") == null, "the theme command leaves the game's accent colour alone", ClientLink.Sent.LastOrDefault());
                 Click(sp.BlurSwitch);
                 Check(Json.Bool(LastTheme(), "hudBlur"), "the blur switch sends hudBlur", ClientLink.Sent.LastOrDefault());
                 Click(sp.AnimSwitch);

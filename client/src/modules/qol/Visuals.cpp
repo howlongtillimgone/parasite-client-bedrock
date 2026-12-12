@@ -160,11 +160,22 @@ private:
         std::lock_guard lock(m_mutex);
         if (m_loaded) return;
         m_loaded = true;
-        std::ifstream f(file(), std::ios::binary);
-        if (!f) return;
-        std::stringstream ss; ss << f.rdbuf();
-        const auto v = json::parse(ss.str());
-        if (!v || !v->object()) return;
+        std::string text;
+        {
+            std::ifstream f(file(), std::ios::binary);
+            if (!f) return;
+            std::stringstream ss; ss << f.rdbuf();
+            text = ss.str();
+        }
+        std::string err;
+        const auto v = json::parse(text, &err);
+        if (!v || !v->object()) {
+            // Keep the broken file: the next waypoint you add would otherwise replace every waypoint in it.
+            const std::wstring kept = paths::setAside(file());
+            if (!kept.empty()) log::warn("Waypoints: waypoints.json unreadable ({}); the old file is kept as {}", err.empty() ? "not a JSON object" : err, toUtf8(kept));
+            else { m_noSave = true; log::warn("Waypoints: waypoints.json unreadable and couldn't be set aside; new waypoints won't be saved until the game restarts"); }
+            return;
+        }
         for (const auto& [key, arr] : *v->object()) {
             if (!arr.array()) continue;
             for (const auto& w : *arr.array()) {
@@ -181,6 +192,7 @@ private:
         }
     }
     void saveLocked() {
+        if (m_noSave) return;
         json::Object root;
         for (const auto& [key, v] : m_all) {
             if (v.empty()) continue;
@@ -194,11 +206,21 @@ private:
             }
             root[key] = std::move(arr);
         }
-        std::ofstream f(file(), std::ios::binary | std::ios::trunc);
-        if (f) f << json::dump(json::Value(std::move(root)));
+        // Write a new file, then swap it in, so a crash mid-write can't leave half a file.
+        const auto path = file();
+        const auto tmp = std::filesystem::path(path).concat(L".tmp");
+        {
+            std::ofstream f(tmp, std::ios::binary | std::ios::trunc);
+            if (!f) { log::warn("Waypoints: can't write {}", toUtf8(path.wstring())); return; }
+            f << json::dump(json::Value(std::move(root)));
+        }
+        std::error_code ec;
+        std::filesystem::rename(tmp, path, ec);
+        if (ec) log::warn("Waypoints: can't save ({})", ec.message());
     }
     std::mutex m_mutex;
     bool m_loaded = false;
+    bool m_noSave = false;   // an unreadable waypoints.json that couldn't be set aside: never save over it
     std::map<std::string, std::vector<Waypoint>> m_all;
 };
 

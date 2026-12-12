@@ -68,12 +68,12 @@ That means "received", not "done": a refused or unknown command gets the same re
 | `bind` | `id`, `vk` | Sets the feature's key: a Windows virtual-key code from 0 to 255, `0` for none. Right Shift (161) and Insert (45) are refused: they open the launcher and the in-game menu. |
 | `favourite` | `id`, `on` (bool) | Stars or unstars the feature (Favourites, Home's quick toggles, the Quick Wheel). |
 | `action` | `id` | Runs a one-press feature's action if it's permitted and available. The launcher's waypoint tool uses it with `view.addwaypoint`. |
-| `theme` | any of `accent` `[r,g,b]`, `hudBg` (0–1), `scale` (0.75–1.6), `hudRounding` (0–14), `hudShadow`, `hudBgColour` `[r,g,b]`, `hudPreset` (0–2), `hudBlur`, `hudAnim`, `hudAccentEdge`, `hudNumbers` (0–1), `hudGlow`, `soundVolume` (0–1), `splash` | Changes the HUD look. Every field is optional and clamped to the range shown. See [Theme fields](overlay.md#uitheme). |
+| `theme` | any of `accent` `[r,g,b]` (the launcher never sends it, so the colour picked in the game stays), `hudBg` (0–1), `scale` (0.75–1.6), `hudRounding` (0–14), `hudShadow`, `hudBgColour` `[r,g,b]`, `hudPreset` (0–2), `hudBlur`, `hudAnim`, `hudAccentEdge`, `hudNumbers` (0–1), `hudGlow`, `soundVolume` (0–1), `splash` | Changes the HUD look. Every field is optional and clamped to the range shown. See [Theme fields](overlay.md#uitheme). |
 | `hudEdit` | `on` (bool) | Starts or ends the live HUD editor in the game (it frees the cursor, like the menu). |
 | `resetHud` | none | Puts every HUD item back at its default position. |
 | `hud.set` | `id`, `x`, `y` | Moves one HUD item. `x` and `y` are fractions of the screen, clamped to 0–0.98. |
-| `hud.reset` | `id` | Puts one HUD item back at its default position. (Handled by the client; the current launcher doesn't send it.) |
-| `waypoints.set` | `list`: array of `{ "name", "pos": [x,y,z], "colour": [r,g,b] }` | Replaces the waypoints of the world or server you're in. Names are cut to 40 characters, entries without a 3-element `pos` or with a non-finite position are dropped, a missing colour becomes red. Ignored when you aren't in a world or on a server. |
+| `hud.reset` | `id` | Puts one HUD item back at its default position. The launcher sends it when you right-click an item in **Tools → HUD layout**. |
+| `waypoints.set` | `key` (optional), `list`: array of `{ "name", "pos": [x,y,z], "colour": [r,g,b] }` | Replaces the waypoints of the world or server you're in. `key` is the `waypoints.key` the list was edited for: if it isn't where you are now, the command is ignored, so edits can't land in the wrong world. Names are cut to 40 characters, entries without a 3-element `pos` or with a non-finite position are dropped, a missing colour becomes red. Ignored when you aren't in a world or on a server. |
 | `rules.add` | `match`, `name`, `features` (array of feature ids or `"*"`) | Adds a server rule. See [Server rules](../using/server-rules.md). |
 | `rules.remove` | `index` | Removes the rule at that position in the `rules` list. |
 | `rules.reset` | none | Restores the starting rules list. |

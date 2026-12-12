@@ -19,8 +19,24 @@ namespace Parasite.Launcher.Core
             ["hotbar.6"] = "hotbar 6", ["hotbar.7"] = "hotbar 7", ["hotbar.8"] = "hotbar 8", ["hotbar.9"] = "hotbar 9",
         };
 
-        static DateTime readAt;
+        static DateTime readAt, stampAt;
         static Dictionary<int, List<string>> cache = new Dictionary<int, List<string>>();
+        static string stamp = "";
+
+        /// <summary>
+        /// Changes when options.txt changes (you rebound a control in Minecraft's settings), so lists of clashes know to
+        /// look again. Checked at most every 2 seconds; a change also makes the next <see cref="ByKey"/> read the file again.
+        /// </summary>
+        public static string Stamp()
+        {
+            if ((DateTime.Now - stampAt).TotalSeconds < 2) return stamp;
+            stampAt = DateTime.Now;
+            string now = "";
+            try { var file = OptionsFile(); if (file != null) now = file + "@" + File.GetLastWriteTimeUtc(file).Ticks; }
+            catch { }
+            if (now != stamp) { stamp = now; readAt = DateTime.MinValue; }
+            return stamp;
+        }
 
         public static string OptionsFile()
         {

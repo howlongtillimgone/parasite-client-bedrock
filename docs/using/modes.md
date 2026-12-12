@@ -108,7 +108,7 @@ The gate isn't only checked when you switch a feature on:
 | Overpowered features are no longer allowed | Each one that was on switches **off**, with a toast such as *Fly off: server mode* or *Reach off: others are in your world*. They put the game's own values back. They don't switch back on by themselves. |
 | You enter SERVER mode | The *Your worlds* groups disappear from the launcher and the in-game menu. Their keys do nothing. |
 | You enter HOSTED mode | Solo-only features disappear. The in-game menu says how many are hidden. |
-| A server's rules stop a server-rules feature | It **pauses**: it stays switched on but doesn't run. If it was running at that moment, a toast says why, such as *Freelook paused: banned on The Hive*. It comes back by itself when it's allowed again. See [Server rules](server-rules.md#what-paused-means). |
+| A server's rules stop a server-rules feature | It **pauses**: it stays switched on but doesn't run. A toast says why when you join the server or when it gets paused, such as *Freelook paused: banned on The Hive*. It comes back by itself when it's allowed again. See [Server rules](server-rules.md#what-paused-means). |
 
 !!! info "Overpowered features always start off"
     The client remembers which quality-of-life features you had on, but overpowered features are always off when the client loads. You switch them on again each time.

@@ -33,6 +33,9 @@ namespace Parasite.Launcher.UI
         public int WaypointRows => waypointList.Children.Count;
         public int LayoutBoxes => boxes.Count;
         public Button EditInGame { get; private set; }
+        public Button AddWaypointAt { get; private set; }
+        public Button SaveWaypointsButton { get; private set; }
+        public string WaypointStatus => waypointStatus.Text;
 
         public ToolsPage()
         {
@@ -155,7 +158,8 @@ namespace Parasite.Launcher.UI
         void RefreshBinds(ClientState s)
         {
             var bound = s.Modules.Where(m => m.Key > 0).OrderBy(m => m.Key).ThenBy(m => m.Name).ToList();
-            var shape = string.Join("|", bound.Select(m => m.Id + ":" + m.Key)) + "|" + capturing + "|" + s.Live;
+            // GameKeys.Stamp changes when you rebind a control in Minecraft's settings, so the gold notes follow it.
+            var shape = string.Join("|", bound.Select(m => m.Id + ":" + m.Key)) + "|" + capturing + "|" + s.Live + "|" + GameKeys.Stamp();
             if (shape == bindShape) return;
             bindShape = shape;
             bindList.Children.Clear();
@@ -210,6 +214,7 @@ namespace Parasite.Launcher.UI
         readonly StackPanel waypointList = new StackPanel();
         TextBlock waypointWhere, waypointStatus;
         List<WaypointInfo> editing = new List<WaypointInfo>();
+        string editingKey = "";   // the world or server the list being edited belongs to
         string waypointShape = "";
         bool waypointsDirty;
 
@@ -237,7 +242,9 @@ namespace Parasite.Launcher.UI
             });
             addAt.Margin = new Thickness(0, 0, 10, 0);
             buttons.Children.Add(addAt);
-            buttons.Children.Add(Ui.Btn("PrimaryButton", "Save changes", SaveWaypoints));
+            AddWaypointAt = addAt;
+            SaveWaypointsButton = Ui.Btn("PrimaryButton", "Save changes", SaveWaypoints);
+            buttons.Children.Add(SaveWaypointsButton);
             sp.Children.Add(buttons);
             waypointStatus = Ui.T("", 12.5, Ui.Dim);
             waypointStatus.Margin = new Thickness(0, 6, 0, 0);
@@ -247,11 +254,13 @@ namespace Parasite.Launcher.UI
 
         void SaveWaypoints()
         {
+            if (string.IsNullOrEmpty(editingKey)) { waypointStatus.Text = "Join a world or server first."; return; }
             var list = editing.Select(w => (object)new Dictionary<string, object>
             {
                 ["name"] = w.Name, ["pos"] = new object[] { w.X, w.Y, w.Z }, ["colour"] = new object[] { w.R, w.G, w.B },
             }).ToList();
-            ClientLink.Send(new Dictionary<string, object> { ["cmd"] = "waypoints.set", ["list"] = list });
+            // "key" = where this list belongs: the client ignores it if you've moved on to another world or server since.
+            ClientLink.Send(new Dictionary<string, object> { ["cmd"] = "waypoints.set", ["key"] = editingKey, ["list"] = list });
             waypointsDirty = false;
             waypointStatus.Text = "Saved.";
         }
@@ -270,6 +279,15 @@ namespace Parasite.Launcher.UI
                 : string.IsNullOrEmpty(s.WaypointKey) ? "Join a world (or a server where waypoints are allowed) to see its waypoints."
                 : $"Waypoints in {Place(s.WaypointKey)}: they show when the Waypoints feature is on.";
             var shape = s.WaypointKey + "|" + string.Join("|", s.Waypoints.Select(w => $"{w.Name}{w.X}{w.Y}{w.Z}{w.R}"));
+            var key = s.Live ? s.WaypointKey ?? "" : "";
+            if (key != editingKey)
+            {
+                // You left the world or server these edits were for: they'd be saved into the wrong place, so drop them.
+                if (waypointsDirty) waypointStatus.Text = string.IsNullOrEmpty(editingKey) ? "" : $"You left {(editingKey.StartsWith("world:") ? "that world" : Place(editingKey))} before saving, so those waypoint changes were dropped.";
+                else waypointStatus.Text = "";
+                waypointsDirty = false;
+                editingKey = key;
+            }
             if (shape == waypointShape || waypointsDirty) return;
             waypointShape = shape;
             editing = s.Waypoints.Select(w => new WaypointInfo { Name = w.Name, X = w.X, Y = w.Y, Z = w.Z, R = w.R, G = w.G, B = w.B }).ToList();
@@ -363,7 +381,7 @@ namespace Parasite.Launcher.UI
             }
             sp.Children.Add(help);
             sp.Children.Add(Ui.Label("Or move them here"));
-            var here = Ui.Detail("Drag an item to move it; it snaps to the edges and the middle. Only items that are on and showing in the game appear here.", Ui.Dim);
+            var here = Ui.Detail("Drag an item to move it; it snaps to the edges and the middle. Right-click one to put it back where it started. Only items that are on and showing in the game appear here.", Ui.Dim);
             here.Margin = new Thickness(0, 4, 0, 0);
             sp.Children.Add(here);
             screen.Width = CanvasW;
@@ -398,7 +416,7 @@ namespace Parasite.Launcher.UI
                     b = new Border
                     {
                         Background = Ui.B("#CC110C0E"), BorderBrush = Ui.B(Ui.RedHi), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(4),
-                        Cursor = Cursors.SizeAll, ToolTip = m.Name,
+                        Cursor = Cursors.SizeAll, ToolTip = m.Name + " - drag to move, right-click to put it back where it started",
                         Child = new TextBlock { Text = m.Name, FontSize = 10.5, Foreground = Ui.B(Ui.Text), Margin = new Thickness(4, 1, 4, 1), TextTrimming = TextTrimming.CharacterEllipsis },
                     };
                     b.MouseLeftButtonDown += (_, e) =>
@@ -408,6 +426,7 @@ namespace Parasite.Launcher.UI
                         canvas.CaptureMouse();
                         e.Handled = true;
                     };
+                    b.MouseRightButtonUp += (_, e) => { ResetItem(id); e.Handled = true; };
                     boxes[m.Id] = b;
                     canvas.Children.Add(b);
                 }
@@ -435,6 +454,13 @@ namespace Parasite.Launcher.UI
             y = Math.Max(0, Math.Min(H - h, y));
             Canvas.SetLeft(b, x);
             Canvas.SetTop(b, y);
+        }
+
+        /// <summary>Puts one HUD item back at its starting position (the client moves it; the box follows on the next refresh).</summary>
+        public void ResetItem(string id)
+        {
+            moved.Remove(id);
+            ClientLink.Send(new Dictionary<string, object> { ["cmd"] = "hud.reset", ["id"] = id });
         }
 
         void DragEnd()

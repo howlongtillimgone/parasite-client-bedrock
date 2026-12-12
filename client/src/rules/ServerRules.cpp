@@ -18,9 +18,11 @@ namespace {
     std::unordered_map<std::string, gate::RuleVerdict> g_cache;   // per feature, until the server or the list changes
 
     std::filesystem::path file() { return paths::dataDir() / L"server-rules.json"; }
+    bool g_noSave = false;   // an unreadable server-rules.json that couldn't be set aside: never save over it
 
     void saveLocked() {
         g_cache.clear();
+        if (g_noSave) { log::warn("Server rules: not saved (server-rules.json couldn't be read or set aside); the change lasts until the game restarts"); return; }
         json::Array arr;
         for (const auto& r : g_rules) {
             json::Object o;
@@ -51,12 +53,15 @@ namespace {
 
 void init() {
     std::lock_guard lock(g_mutex);
-    std::ifstream f(file(), std::ios::binary);
-    if (f) {
-        std::stringstream ss;
-        ss << f.rdbuf();
+    std::string text;
+    bool exists = false;
+    {
+        std::ifstream f(file(), std::ios::binary);
+        if (f) { exists = true; std::stringstream ss; ss << f.rdbuf(); text = ss.str(); }
+    }
+    if (exists) {
         std::string err;
-        if (auto v = json::parse(ss.str(), &err)) {
+        if (auto v = json::parse(text, &err)) {
             if (const auto* rs = v->find("rules"); rs && rs->array()) {
                 for (const auto& r : *rs->array()) {
                     gate::ServerRuleEntry e;
@@ -69,10 +74,18 @@ void init() {
                 log::info("Server rules: {} rule(s) loaded", g_rules.size());
                 return;
             }
+            err = "no \"rules\" list";
         }
-        log::warn("Server rules: server-rules.json unreadable ({}) - using the starting list", err);
+        // Keep the broken file (it may hold rules someone added by hand) before the starting list is written.
+        const std::wstring kept = paths::setAside(file());
+        if (!kept.empty()) log::warn("Server rules: server-rules.json unreadable ({}) - using the starting list; the old file is kept as {}", err, toUtf8(kept));
+        else {
+            g_noSave = true;
+            log::warn("Server rules: server-rules.json unreadable ({}) and couldn't be set aside - using the starting list without saving it", err);
+        }
     }
     g_rules = gate::defaultServerRules();
+    if (g_noSave) return;
     saveLocked();
     log::info("Server rules: starting list written ({} rules)", g_rules.size());
 }

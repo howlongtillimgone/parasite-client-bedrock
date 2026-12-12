@@ -104,7 +104,7 @@ Everything goes to `data\selftest`:
 
 | File | What |
 |---|---|
-| `report.txt` | The results, rewritten after every step, marked `UNFINISHED` until the end. Then `N passed, N failed, N skipped`, and one `PASS`, `FAIL` or `SKIP` line per check, grouped. |
+| `report.txt` | The results, rewritten after every step. The first line names the client, the game version that's running (with *(tested: ...)* when it isn't the tested one), the mode and the time taken. It's marked `UNFINISHED` until the end. Then `N passed, N failed, N skipped`, and one `PASS`, `FAIL` or `SKIP` line per check, grouped. |
 | `progress.txt` | The step (or feature) running now. After a crash, this says where it happened. |
 | `done.flag` | Written at the end, with the totals. |
 | `NN-name.png` | Pictures of the finished frame with the HUD (Direct3D 11). |
@@ -156,14 +156,15 @@ It prints the exception, the crashing thread's registers and its call stack, fou
 SERVER mode has to hold on a real server: the gate tests prove the logic, but only a server proves the signals. [`tools/bds/start-test-server.ps1`](https://github.com/howlongtillimgone/parasite-client-bedrock/blob/main/tools/bds/start-test-server.ps1) runs Mojang's Bedrock Dedicated Server on your own PC.
 
 ```powershell
-.\tools\bds\start-test-server.ps1          # start it (downloads the server on the first run)
-.\tools\bds\start-test-server.ps1 -Stop    # stop it
+.\tools\bds\start-test-server.ps1                      # start it (downloads the newest server on the first run)
+.\tools\bds\start-test-server.ps1 -Version 1.26.70.3   # start that server version (downloads it if it isn't installed)
+.\tools\bds\start-test-server.ps1 -Stop                # stop it
 ```
 
-- **The server software isn't in the repository.** On the first run the script asks Minecraft's download service for the current official Windows server, downloads it from Mojang, and unpacks it into `tools/bds/server/`, which is git-ignored. Downloading or running it means agreeing to the [Minecraft EULA](https://minecraft.net/eula) and Privacy Policy, the same terms as the game. Never commit it.
+- **The server software isn't in the repository.** On the first run the script asks Minecraft's download service for the newest official Windows server (or the version you give with `-Version`), downloads it from Mojang, and unpacks it into `tools/bds/server/`, which is git-ignored. Downloading or running it means agreeing to the [Minecraft EULA](https://minecraft.net/eula) and Privacy Policy, the same terms as the game. Never commit it.
 - After downloading, it sets test-friendly options in `server.properties`: the name "Parasite Test Server", creative mode, cheats off, allow list off.
 - It starts the server hidden on `127.0.0.1:19132`, logging to `tools/bds/server.log`.
-- The game and the server need to be the same version to connect. If they aren't, delete `tools/bds/server/` and run the script again once both are current.
+- The game and the server need to be the same version to connect. The script warns when the newest server isn't the version the client was tested with (`PC_TESTED_GAME_VERSION`). To change versions, stop the server and start it with `-Version` and the server version that matches your game: it downloads that one over the old one and keeps the test worlds. It notes which version it installed in `tools/bds/server/parasite-server-version.txt`.
 
 Join it from **Play → Friends** (it shows up on the LAN) or **Play → Servers → Add Server** with address `127.0.0.1`, port `19132`. Then check:
 
