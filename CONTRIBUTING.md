@@ -19,9 +19,9 @@ doubt, pick the stricter scope and say why in the pull request.
 ## Before you start
 
 - For anything bigger than a small fix, open an issue first so we can agree on the approach.
-- Read the developer docs: [Architecture](https://howlongtillimgone.github.io/parasite-client-bedrock/dev/architecture/),
-  [Writing a feature](https://howlongtillimgone.github.io/parasite-client-bedrock/dev/writing-a-feature/) and
-  [Testing](https://howlongtillimgone.github.io/parasite-client-bedrock/dev/testing/).
+- Read the developer docs: [Architecture](https://minecraft.parasitegames.studio/dev/architecture/),
+  [Writing a feature](https://minecraft.parasitegames.studio/dev/writing-a-feature/) and
+  [Testing](https://minecraft.parasitegames.studio/dev/testing/).
 
 ## Building and testing
 

@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for reporting. Please check the [troubleshooting page](https://howlongtillimgone.github.io/parasite-client-bedrock/reference/troubleshooting/) first.
+        Thanks for reporting. Please check the [troubleshooting page](https://minecraft.parasitegames.studio/reference/troubleshooting/) first.
         **Before pasting logs, remove your gamertag and anything else personal.**
   - type: input
     id: game-version

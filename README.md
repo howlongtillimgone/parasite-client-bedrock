@@ -5,15 +5,15 @@
 <h3>An open-source mod client for Minecraft: Bedrock Edition on Windows</h3>
 
 [![Licence: GPL-3.0](https://img.shields.io/badge/licence-GPL--3.0-dc2a22?style=for-the-badge)](LICENSE)
-[![Minecraft Bedrock 1.26.70](https://img.shields.io/badge/minecraft%20bedrock-1.26.70.3-d4a52c?style=for-the-badge)](https://howlongtillimgone.github.io/parasite-client-bedrock/reference/changelog/)
-[![Windows 10/11](https://img.shields.io/badge/windows-10%20%7C%2011-1d1415?style=for-the-badge&logo=windows&logoColor=white)](https://howlongtillimgone.github.io/parasite-client-bedrock/getting-started/install/)
-[![C++23](https://img.shields.io/badge/C%2B%2B-23-1d1415?style=for-the-badge&logo=cplusplus&logoColor=white)](https://howlongtillimgone.github.io/parasite-client-bedrock/dev/architecture/)
+[![Minecraft Bedrock 1.26.70](https://img.shields.io/badge/minecraft%20bedrock-1.26.70.3-d4a52c?style=for-the-badge)](https://minecraft.parasitegames.studio/reference/changelog/)
+[![Windows 10/11](https://img.shields.io/badge/windows-10%20%7C%2011-1d1415?style=for-the-badge&logo=windows&logoColor=white)](https://minecraft.parasitegames.studio/getting-started/install/)
+[![C++23](https://img.shields.io/badge/C%2B%2B-23-1d1415?style=for-the-badge&logo=cplusplus&logoColor=white)](https://minecraft.parasitegames.studio/dev/architecture/)
 <br>
-[![Docs](https://img.shields.io/badge/docs-read%20the%20site-dc2a22?style=for-the-badge&logo=materialformkdocs&logoColor=white)](https://howlongtillimgone.github.io/parasite-client-bedrock/)
+[![Docs](https://img.shields.io/badge/docs-read%20the%20site-dc2a22?style=for-the-badge&logo=materialformkdocs&logoColor=white)](https://minecraft.parasitegames.studio/)
 [![Docs build](https://img.shields.io/github/actions/workflow/status/howlongtillimgone/parasite-client-bedrock/docs.yml?branch=main&label=docs%20build&style=for-the-badge)](https://github.com/howlongtillimgone/parasite-client-bedrock/actions/workflows/docs.yml)
-[![Features](https://img.shields.io/badge/features-121-d4a52c?style=for-the-badge)](https://howlongtillimgone.github.io/parasite-client-bedrock/using/features/)
+[![Features](https://img.shields.io/badge/features-121-d4a52c?style=for-the-badge)](https://minecraft.parasitegames.studio/using/features/)
 
-**[Documentation](https://howlongtillimgone.github.io/parasite-client-bedrock/)** ·
+**[Documentation](https://minecraft.parasitegames.studio/)** ·
 [Quick start](#quick-start) ·
 [Features](#features) ·
 [How it works](#how-it-works) ·
@@ -71,7 +71,7 @@ quality-of-life features, and nothing can switch that off.
 >
 > A few borderline features (Freelook, Snap Look, Hitboxes, Waypoints, the TNT timer and others) are allowed on
 > servers **unless that server bans them**: they pause on any server on the ban list. See
-> [Modes and fair play](https://howlongtillimgone.github.io/parasite-client-bedrock/using/modes/).
+> [Modes and fair play](https://minecraft.parasitegames.studio/using/modes/).
 
 ## Features
 
@@ -88,7 +88,7 @@ quality-of-life features, and nothing can switch that off.
 | **Combat** (4) | Alone only | Kill Aura, Reach, No Knockback, Auto Totem |
 
 Every feature, its settings and its default key are in
-**[the feature catalogue](https://howlongtillimgone.github.io/parasite-client-bedrock/using/features/)**. It's
+**[the feature catalogue](https://minecraft.parasitegames.studio/using/features/)**. It's
 generated from the source, so it always matches the client.
 
 ## Quick start
@@ -148,7 +148,7 @@ flowchart LR
 4. **The feature manager** runs each feature on the right thread and checks the gate every frame. Each
    overpowered feature checks it again on the game thread before it acts.
 
-More in [Architecture](https://howlongtillimgone.github.io/parasite-client-bedrock/dev/architecture/).
+More in [Architecture](https://minecraft.parasitegames.studio/dev/architecture/).
 
 ## Building
 
@@ -173,7 +173,7 @@ This builds `ParasiteClient.dll`, `ParasiteLauncher.exe` and `GateTests.exe`. Yo
 | Launcher self-test | `ParasiteLauncher.exe --selftest <folder>` | Opens the launcher off-screen with made-up states, checks what shows and what it sends, and saves a picture of each page |
 | In-game test | `ParasiteLauncher.exe --gametest` | In one of your own worlds: drives every hook and switches each feature on and off, with pictures and a report in `data\selftest`. Watches for crashes and saves a dump |
 
-See [Testing](https://howlongtillimgone.github.io/parasite-client-bedrock/dev/testing/).
+See [Testing](https://minecraft.parasitegames.studio/dev/testing/).
 </details>
 
 <details>
@@ -183,7 +183,7 @@ Updates move code around. The client still loads on a new version, but features 
 greyed out with the reason, and if the gate's own data is missing the mode stays SERVER. To update the signatures,
 run `tools\re\sigcheck.py` against the new game file to see what still matches, re-find what's missing with the
 tools in `tools\re`, then update `client\src\sdk\Signatures.cpp`. See
-[Signatures and game updates](https://howlongtillimgone.github.io/parasite-client-bedrock/dev/signatures/).
+[Signatures and game updates](https://minecraft.parasitegames.studio/dev/signatures/).
 </details>
 
 <details>
@@ -202,7 +202,7 @@ tools in `tools\re`, then update `client\src\sdk\Signatures.cpp`. See
 | `tools/re`, `tools/bds`, `tools/docs` | Reverse-engineering tools and notes, a local test server, docs generators |
 | `docs/` | The documentation website |
 
-See [Project layout](https://howlongtillimgone.github.io/parasite-client-bedrock/dev/layout/).
+See [Project layout](https://minecraft.parasitegames.studio/dev/layout/).
 </details>
 
 ## Contributing
