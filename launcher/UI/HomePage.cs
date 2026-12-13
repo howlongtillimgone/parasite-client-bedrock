@@ -79,6 +79,7 @@ namespace Parasite.Launcher.UI
             var keys = Ui.Detail("In the game: Insert opens the in-game menu (Right Shift still brings up the launcher).", Ui.Dim);
             keys.Margin = new Thickness(0, 12, 0, 0);
             hero.Children.Add(keys);
+            hero.Children.Add(DiscordLink());
             Children.Add(hero);
 
             // ---- right column (scrolls when it doesn't fit)
@@ -91,6 +92,23 @@ namespace Parasite.Launcher.UI
             var colScroll = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = col };
             Grid.SetColumn(colScroll, 2);
             Children.Add(colScroll);
+        }
+
+        public Button DiscordButton { get; private set; }   // self-test
+
+        /// <summary>"Join the Discord": help, chat and new releases in the ParasiteGames Discord. Opens the invite in the browser.</summary>
+        UIElement DiscordLink()
+        {
+            var row = new StackPanel { Orientation = Orientation.Horizontal };
+            var g = Ui.Glyph("", 14, Ui.RedHi);
+            g.Margin = new Thickness(0, 0, 8, 0);
+            row.Children.Add(g);
+            row.Children.Add(Ui.T("Join the ParasiteGames Discord", 13.5, Ui.Text, bold: true));
+            row.Children.Add(Ui.T("  help, chat and every new release", 13, Ui.Dim));
+            DiscordButton = Ui.Btn("LinkButton", row, () => Links.Open(Links.Discord), "Opens " + Links.Discord + " in your browser.");
+            DiscordButton.HorizontalAlignment = HorizontalAlignment.Left;
+            DiscordButton.Margin = new Thickness(-8, 8, 0, 0);   // the link's padding lines its icon up with the text above
+            return DiscordButton;
         }
 
         UIElement BuildUpdateBanner()

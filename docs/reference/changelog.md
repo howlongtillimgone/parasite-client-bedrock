@@ -3,6 +3,12 @@
 What changed in each version. Parasite Client follows the game: each release names the Minecraft version it was
 tested with.
 
+## Unreleased
+
+### New
+- **Join the Discord.** Home and **Settings → About** in the launcher link to the ParasiteGames Discord, which has
+  a Parasite Client area for help and chat, and posts every new release.
+
 ## 0.2.0: installer and one-click updates
 
 *Tested with Minecraft: Bedrock Edition 1.26.70.3 (Windows, GDK).*

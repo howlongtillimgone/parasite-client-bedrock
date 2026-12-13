@@ -5,6 +5,7 @@
 <h3>An open-source mod client for Minecraft: Bedrock Edition on Windows</h3>
 
 <a href="https://github.com/howlongtillimgone/parasite-client-bedrock/releases/latest/download/ParasiteClient-Setup.exe"><img src="https://img.shields.io/badge/download%20for%20windows-ParasiteClient--Setup.exe-dc2a22?style=for-the-badge&logo=windows&logoColor=white" alt="Download for Windows" height="38"></a>
+<a href="https://discord.gg/7FPT94V4gB"><img src="https://img.shields.io/badge/join%20the%20discord-help%20%26%20new%20releases-5865f2?style=for-the-badge&logo=discord&logoColor=white" alt="Join the ParasiteGames Discord" height="38"></a>
 <br>
 
 [![Latest release](https://img.shields.io/github/v/release/howlongtillimgone/parasite-client-bedrock?style=for-the-badge&color=d4a52c&label=latest)](https://github.com/howlongtillimgone/parasite-client-bedrock/releases/latest)
@@ -19,6 +20,7 @@
 
 **[Download](https://github.com/howlongtillimgone/parasite-client-bedrock/releases/latest/download/ParasiteClient-Setup.exe)** ·
 **[Documentation](https://minecraft.parasitegames.studio/)** ·
+**[Discord](https://discord.gg/7FPT94V4gB)** ·
 [Quick start](#quick-start) ·
 [Features](#features) ·
 [How it works](#how-it-works) ·
@@ -35,6 +37,9 @@ keystrokes to fly, X-ray and ESP.
 
 The overpowered features only ever run **in your own worlds**. On servers and Realms you get fair, client-side
 quality-of-life features, and nothing can switch that off.
+
+Questions, help and new releases: **[join the ParasiteGames Discord](https://discord.gg/7FPT94V4gB)**. It has a Parasite Client
+area where every new release is posted.
 
 <table>
   <tr>

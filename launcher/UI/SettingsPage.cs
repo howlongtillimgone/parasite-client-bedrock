@@ -227,11 +227,19 @@ namespace Parasite.Launcher.UI
             var about = new StackPanel();
             about.Children.Add(Ui.T("Parasite Client " + Updater.CurrentText + " - by ParasiteGames.", 13, Ui.Soft));
             about.Children.Add(Ui.Detail("Fonts: Oswald (SIL Open Font License), Special Elite (Apache 2.0). Client libraries: Dear ImGui (MIT), MinHook (BSD-2), libhat (MIT).", Ui.Dim));
+            var community = Ui.Detail("Questions, help and new releases: the ParasiteGames Discord has a Parasite Client area.", Ui.Soft);
+            community.Margin = new Thickness(0, 12, 0, 0);
+            about.Children.Add(community);
+            DiscordButton = Ui.Btn("SmallButton", "Join the Discord", () => Links.Open(Links.Discord), "Opens " + Links.Discord + " in your browser.");
+            DiscordButton.HorizontalAlignment = HorizontalAlignment.Left;
+            DiscordButton.Margin = new Thickness(0, 8, 0, 0);
+            about.Children.Add(DiscordButton);
             body.Children.Add(Section("About", about));
         }
 
         TextBlock updateStatus;
         public Button CheckUpdatesButton { get; private set; }
+        public Button DiscordButton { get; private set; }   // self-test
         public CheckBox AutoUpdateSwitch { get; private set; }
         public string UpdateStatusText => updateStatus?.Text ?? "";   // self-test
 

@@ -45,6 +45,9 @@ extra:
     - icon: fontawesome/brands/github
       link: https://github.com/howlongtillimgone/parasite-client-bedrock
       name: Source on GitHub
+    - icon: fontawesome/brands/discord
+      link: https://discord.gg/7FPT94V4gB
+      name: Join the ParasiteGames Discord
 
 markdown_extensions:
   - abbr

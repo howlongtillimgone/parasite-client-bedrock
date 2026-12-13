@@ -95,6 +95,12 @@ namespace Parasite.Launcher.Core
                 var hp = (HomePage)w.PageFor("home");
                 Check(Same(hp.QuickIds, FavIds), "Home's quick toggles are the favourites", string.Join(",", hp.QuickIds));
                 Shot((FrameworkElement)w.Content, Path.Combine(outDir, "1-home.png"));
+                // Join the Discord: an https discord.gg invite, opened from Home (no browser in the test)
+                Check(Uri.TryCreate(Links.Discord, UriKind.Absolute, out var inv) && inv.Scheme == "https" && inv.Host == "discord.gg" && inv.AbsolutePath.Length > 1,
+                      "the Discord link is an https discord.gg invite", Links.Discord);
+                Links.FakeOpen = true; Links.LastOpened = null;
+                Click(hp.DiscordButton); Pump(50);
+                Check(hp.DiscordButton.IsVisible && Links.LastOpened == Links.Discord, "Home's Join the Discord opens the invite", Links.LastOpened);
                 ClientLink.FakeState = Fake("SINGLE-PLAYER", favs: new[] { "hud.fps", "hud.keystrokes", "hud.direction", "view.zoom", "view.hitboxes", "input.togglesprint", "move.fly", "vision.xray" });
                 w.RefreshNow(); Pump(300);
                 Check(hp.QuickIds.Count() == 6, "Home shows at most 6 quick toggles (and links to the rest)", hp.QuickIds.Count().ToString());
@@ -227,6 +233,11 @@ namespace Parasite.Launcher.Core
                 w.Navigate("settings"); Pump(400);
                 var sp = (SettingsPage)w.PageFor("settings");
                 Check(sp.RuleRows == 4, "Settings lists the four server rules");
+                Links.LastOpened = null;
+                Links.Open("http://discord.gg/x");
+                Check(Links.LastOpened == null, "a link that isn't https isn't opened", Links.LastOpened);
+                Click(sp.DiscordButton); Pump(50);
+                Check(Links.LastOpened == Links.Discord, "Settings > About has Join the Discord too", Links.LastOpened);
                 sp.ScrollTo("Server rules"); Pump(200);
                 Shot((FrameworkElement)w.Content, Path.Combine(outDir, "6-settings-rules.png"));
                 // Settings > HUD: the style controls show the client's theme, and each sends its field in the theme command

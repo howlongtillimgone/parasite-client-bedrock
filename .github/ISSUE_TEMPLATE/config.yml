@@ -3,3 +3,6 @@ contact_links:
   - name: Documentation
     url: https://minecraft.parasitegames.studio/
     about: Install steps, every feature, troubleshooting and the FAQ.
+  - name: Questions and help (Discord)
+    url: https://discord.gg/7FPT94V4gB
+    about: Ask in the Parasite Client area of the ParasiteGames Discord. New releases are posted there too.

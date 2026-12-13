@@ -148,6 +148,8 @@ The launcher's crash catcher, which saves a crash dump, only runs during the dev
 
 Open an issue on [GitHub](https://github.com/howlongtillimgone/parasite-client-bedrock/issues) with your Minecraft version, what you did, and the relevant lines from `client.log` or `client.prev.log`. Logs can contain your world names and server addresses, so check them before you post.
 
+For a question rather than a bug, ask in the Parasite Client area of the [ParasiteGames Discord](https://discord.gg/7FPT94V4gB).
+
 ## Other things
 
 | Problem | Fix |

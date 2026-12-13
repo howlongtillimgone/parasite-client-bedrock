@@ -32,6 +32,7 @@ Only one launcher runs at a time. Starting it again brings the open window to th
 | **Unload** | Shown while the client is loaded. Removes the client from the game. |
 | Status line | What the launcher is doing: *Waiting for Minecraft to finish starting...*, *Injecting...*, *Client is running in Minecraft*, and so on. |
 | **Inject automatically whenever Minecraft starts** | Auto-inject. With it on, the launcher loads the client once each time the game starts. The same switch is on the Settings page. |
+| **Join the ParasiteGames Discord** | Opens the [Discord invite](https://discord.gg/7FPT94V4gB) in your browser. The Discord has a Parasite Client area for help and chat, and every new release is posted there. |
 
 ### Right side
 
@@ -145,6 +146,7 @@ Your version, what the last update check found, **Check for updates**, **All rel
 ### About
 
 The launcher's version, and the fonts and libraries it uses. Full credits are on [Licence and credits](../reference/licence.md).
+**Join the Discord** opens the ParasiteGames Discord invite in your browser, like the link on Home.
 
 ## Command-line options
 

@@ -12,6 +12,7 @@ hide:
 
 [:material-download: Download](https://github.com/howlongtillimgone/parasite-client-bedrock/releases/latest/download/ParasiteClient-Setup.exe){ .md-button .md-button--primary }
 [Get started](getting-started/install.md){ .md-button }
+[:fontawesome-brands-discord: Join the Discord](https://discord.gg/7FPT94V4gB){ .md-button }
 [Browse all 121 features](using/features.md){ .md-button }
 [Source on GitHub](https://github.com/howlongtillimgone/parasite-client-bedrock){ .md-button }
 
@@ -119,6 +120,7 @@ quality-of-life features. You can't switch that off, by design.
 | Make the HUD your own | [HUD, editor and effects](using/hud.md) and [Profiles, keys and waypoints](using/profiles.md) |
 | Build it or add a feature | [Building](dev/building.md), [Architecture](dev/architecture.md), [Writing a feature](dev/writing-a-feature.md) |
 | Fix a problem | [Troubleshooting](reference/troubleshooting.md) and the [FAQ](reference/faq.md) |
+| Ask a question, or hear about new releases | The [ParasiteGames Discord](https://discord.gg/7FPT94V4gB) has a Parasite Client area: help and chat, and every new release is posted there |
 
 !!! warning "Not affiliated with Mojang or Microsoft"
     Parasite Client is a fan project. It isn't made, endorsed or supported by Mojang Studios or Microsoft.
