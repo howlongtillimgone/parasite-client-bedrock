@@ -13,12 +13,18 @@
 #
 # Other switches: -AllowDirty builds from uncommitted changes (local tests only; -Publish refuses), -SkipTests skips
 # the launcher self-test (the gate tests in build.ps1 always run).
+#
+# Build paths: compilers write the folder they build in into the debug info, and that folder usually holds your
+# Windows user name. So the script maps a free drive letter to this folder (subst), points TEMP there too, rebuilds
+# everything from that drive, and before anything is published checks every file it made (and the PDBs) for the
+# real folder and your user name, as text and as UTF-16. The drive letter is removed when it's done.
 param(
     [Parameter(Mandatory)][string]$Version,
     [switch]$Publish,
     [switch]$Unsigned,
     [switch]$AllowDirty,
-    [switch]$SkipTests
+    [switch]$SkipTests,
+    [string]$BuiltFrom   # internal: the real folder, when the script runs itself again from the drive letter
 )
 
 $ErrorActionPreference = 'Stop'
@@ -32,6 +38,31 @@ $signCfg = Join-Path $root 'installer\signing.json'
 
 function Step([string]$text) { Write-Host "==> $text" -ForegroundColor Cyan }
 function Sha256([string]$file) { (Get-FileHash $file -Algorithm SHA256).Hash.ToLowerInvariant() }
+
+# ---------------------------------------------------------------- 0. a neutral drive letter (see "Build paths" above)
+if (-not $BuiltFrom) {
+    $taken = @([IO.DriveInfo]::GetDrives() | ForEach-Object { $_.Name.Substring(0, 1) }) + @(Get-PSDrive -PSProvider FileSystem | ForEach-Object Name)
+    $letter = 'PQRSTUVWXYZ'.ToCharArray() | Where-Object { $taken -notcontains [string]$_ } | Select-Object -Last 1
+    if (-not $letter) { throw 'No free drive letter (P: to Z:) to build the release from.' }
+    $drive = "${letter}:"
+    subst $drive $root
+    if ($LASTEXITCODE -ne 0) { throw "Couldn't map $drive to this folder (subst)." }
+    $savedTmp, $savedTemp = $env:TMP, $env:TEMP
+    try {
+        $tmp = "$drive\dist\tmp"
+        New-Item -ItemType Directory -Force $tmp | Out-Null
+        $env:TMP = $env:TEMP = $tmp
+        Step "Building from $drive\ (a drive letter for this folder, until the script ends)"
+        & "$drive\tools\release\make_release.ps1" @PSBoundParameters -BuiltFrom $root
+    }
+    finally {
+        $env:TMP, $env:TEMP = $savedTmp, $savedTemp
+        subst $drive /d | Out-Null
+        Remove-Item (Join-Path $root 'dist\tmp') -Recurse -Force -ErrorAction SilentlyContinue
+    }
+    Write-Host "The release files are in $(Join-Path $root 'dist')." -ForegroundColor Green
+    return
+}
 
 # ---------------------------------------------------------------- 1. checks
 Step "Checking version $Version"
@@ -60,8 +91,8 @@ if ($Publish) {
 }
 
 # ---------------------------------------------------------------- 2. build and test
-Step 'Building (Release) and running the gate tests'
-& "$root\build.ps1"
+Step 'Building (Release, from scratch) and running the gate tests'
+& (Join-Path $root 'build.ps1') -Rebuild
 if (-not $SkipTests) {
     Step 'Running the launcher self-test'
     $st = Join-Path $dist 'selftest'
@@ -178,13 +209,39 @@ $body
 $notesFile = Join-Path $dist 'notes.md'
 [IO.File]::WriteAllText($notesFile, $notes, [Text.UTF8Encoding]::new($false))
 
+# ---------------------------------------------------------------- 7. no build paths or user name in the files
+Step 'Checking the files for the build folder and your user name'
+$needles = [Collections.Generic.List[string]]::new()
+foreach ($n in $BuiltFrom, $env:USERPROFILE, $env:USERNAME) { if ($n -and $n.TrimEnd('\').Length -ge 3) { $needles.Add($n.TrimEnd('\')) } }
+if ($env:USERPROFILE -and $BuiltFrom.StartsWith($env:USERPROFILE.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase)) {
+    # the folders between your profile and this one (not the common ones like Desktop, and not this folder's own name)
+    $rel = $BuiltFrom.Substring($env:USERPROFILE.TrimEnd('\').Length + 1).TrimEnd('\')
+    $needles.Add($rel)
+    $segs = $rel.Split('\')
+    foreach ($seg in $segs | Select-Object -First ($segs.Count - 1)) {
+        if ($seg.Length -ge 3 -and $seg -notmatch '^(Desktop|Documents|Downloads|OneDrive.*|source|repos|src|code|dev|git|GitHub|projects)$') { $needles.Add($seg) }
+    }
+}
+$latin1 = [Text.Encoding]::GetEncoding(28591)
+$checked = @(Get-ChildItem $stage -Recurse -File) + @(Get-Item $setup, $latestFile, $notesFile, $sums, (Join-Path $root 'bin\Release\ParasiteClient.pdb'), (Join-Path $root 'bin\Release\ParasiteLauncher.pdb'))
+$found = foreach ($f in $checked) {
+    $text = $latin1.GetString([IO.File]::ReadAllBytes($f.FullName))
+    foreach ($n in $needles) {
+        $wide = -join ($n.ToCharArray() | ForEach-Object { "$_" + [char]0 })
+        if ($text.IndexOf($n, [StringComparison]::OrdinalIgnoreCase) -ge 0) { "$($f.Name) contains '$n'" }
+        elseif ($text.IndexOf($wide, [StringComparison]::OrdinalIgnoreCase) -ge 0) { "$($f.Name) contains '$n' (UTF-16)" }
+    }
+}
+if ($found) { $found | ForEach-Object { Write-Host "    $_" -ForegroundColor Red }; throw 'The release files contain the build folder or your user name: not publishing.' }
+Write-Host "    None of the $($checked.Count) files (the installed files, the PDBs, the installer and the notes) contain them."
+
 Write-Host ''
-Write-Host "Release $Version is in $dist" -ForegroundColor Green
+Write-Host "Release $Version is built" -ForegroundColor Green
 Get-ChildItem $setup, $latestFile, $symbols, $sums | ForEach-Object { '    {0,-38} {1,10:N0} bytes' -f $_.Name, $_.Length } | Out-Host
 Write-Host "    SHA-256 of the installer: $($latest.installer.sha256)"
 if (-not $sign) { Write-Warning 'This release is unsigned.' }
 
-# ---------------------------------------------------------------- 7. publish
+# ---------------------------------------------------------------- 8. publish
 if (-not $Publish) { Write-Host 'Not published (add -Publish to tag it and create the GitHub release).'; return }
 Step "Tagging $tag and pushing it"
 git -C $root tag -a $tag -m "Parasite Client $Version"

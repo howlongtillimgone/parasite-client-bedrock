@@ -50,7 +50,11 @@ if ($LASTEXITCODE -ne 0) { throw 'Gate tests failed' }
 2. It builds the whole solution, [`ParasiteClient.slnx`](https://github.com/howlongtillimgone/parasite-client-bedrock/blob/main/ParasiteClient.slnx), for x64 in parallel (`-m`): the client, the launcher and the gate tests.
 3. It runs `GateTests.exe`. A failing gate test fails the build, on purpose: see [Testing](testing.md).
 
-The only option is `-Debug`; without it you get Release.
+`-Debug` builds Debug instead of Release. `-Rebuild` builds everything from scratch instead of only what changed;
+the [release script](releasing.md) uses it.
+
+Release builds put only the PDB's file name into `ParasiteClient.dll` and `ParasiteLauncher.exe`
+(`/PDBALTPATH:%_PDB%` for the client, `PathMap` for the launcher), not the folder they were built in.
 
 ### Where the output goes
 

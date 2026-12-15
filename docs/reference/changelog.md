@@ -3,11 +3,22 @@
 What changed in each version. Parasite Client follows the game: each release names the Minecraft version it was
 tested with.
 
-## Unreleased
+## 0.2.1: Join the Discord
+
+*Tested with Minecraft: Bedrock Edition 1.26.70.3 (Windows, GDK).*
 
 ### New
 - **Join the Discord.** Home and **Settings → About** in the launcher link to the ParasiteGames Discord, which has
   a Parasite Client area for help and chat, and posts every new release.
+
+### Fixes
+- **Release files no longer contain the folder they were built in.** The launcher and the client DLL now name only
+  their debug-symbols file, not where it was on the build PC. Releases are built from a neutral drive letter, so the
+  symbols zip has no such paths either, and the release script checks every file for them before publishing.
+
+### For developers
+- `build.ps1 -Rebuild` builds everything from scratch. `tools/re/crashstack.py` looks for PDBs next to the DLL, in
+  `bin\Release` and `bin\Debug`, and in folders given with `--symbols DIR` (for example an unzipped symbols zip).
 
 ## 0.2.0: installer and one-click updates
 

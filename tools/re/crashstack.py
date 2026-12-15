@@ -1,12 +1,14 @@
 """Read a crash dump written by `ParasiteLauncher.exe --gametest` (data\\selftest\\crash-*.dmp) and show who crashed.
 
-    python crashstack.py <dump> [--all-threads] [--disasm N]
+    python crashstack.py <dump> [--all-threads] [--disasm N] [--symbols DIR]
 
 Prints the exception (code, address, fail-fast reason), the crashing thread's registers, and its call stack, found
 by scanning the stack for return addresses that follow a call instruction. Each frame is shown as module+RVA; for
 Minecraft.Windows.exe also the start of the function it's in (from .pdata) and its name when one of our signature
 files knows it; for ParasiteClient and Windows DLLs the symbol from dbghelp when a matching PDB is found.
 --disasm N disassembles N instructions before each game call site (default 6).
+Release builds name only the PDB's file, not its folder, so PDBs are looked for next to the DLL, in this repository's
+bin\\Release and bin\\Debug, and in each --symbols DIR (for example an unzipped ParasiteClient-x.y.z-symbols.zip).
 No third-party tools besides capstone (already used by disasm.py).
 """
 import argparse
@@ -140,13 +142,13 @@ class Symbols:
                     ('Value', ctypes.c_uint64), ('Address', ctypes.c_uint64), ('Register', ctypes.c_ulong), ('Scope', ctypes.c_ulong),
                     ('Tag', ctypes.c_ulong), ('NameLen', ctypes.c_ulong), ('MaxNameLen', ctypes.c_ulong), ('Name', ctypes.c_wchar * 512)]
 
-    def __init__(self):
+    def __init__(self, search=None):
         self.ok = False
         try:
             self.d = ctypes.WinDLL('dbghelp')
             self.h = ctypes.c_void_p(0x5043)   # any unique value: no live process
             self.d.SymSetOptions(0x2 | 0x10)   # undecorate names, load line info
-            self.ok = bool(self.d.SymInitializeW(self.h, None, False))
+            self.ok = bool(self.d.SymInitializeW(self.h, ctypes.c_wchar_p(search) if search else None, False))
             self.d.SymLoadModuleExW.restype = ctypes.c_uint64
         except OSError:
             pass
@@ -214,9 +216,12 @@ def main():
     ap.add_argument('dump')
     ap.add_argument('--all-threads', action='store_true')
     ap.add_argument('--disasm', type=int, default=6)
+    ap.add_argument('--symbols', action='append', default=[], metavar='DIR', help='another folder with PDBs (repeatable)')
     a = ap.parse_args()
     d = Dump(a.dump)
-    syms = Symbols()
+    repo = os.path.normpath(os.path.join(HERE, '..', '..'))
+    search = [os.path.abspath(x) for x in a.symbols] + [os.path.join(repo, 'bin', c) for c in ('Release', 'Debug')]
+    syms = Symbols(';'.join(x for x in search if os.path.isdir(x)))
     pes = {}
     game_names = known_game_functions()
     md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_64)

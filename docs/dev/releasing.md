@@ -30,9 +30,9 @@ GitHub CLI (`gh`, signed in) for publishing, and Python with Pillow only if the 
     .\tools\release\make_release.ps1 -Version 0.3.0
     ```
 
-    It checks the version numbers agree and the changelog has the section, builds Release, runs the gate tests and
-    the launcher self-test, signs (if set up), builds the installer and writes everything to `dist\`. Try the
-    installer from there if you like.
+    It checks the version numbers agree and the changelog has the section, rebuilds Release, runs the gate tests
+    and the launcher self-test, signs (if set up), builds the installer, writes everything to `dist\`, and checks
+    the files for build paths (see below). Try the installer from there if you like.
 5. **Publish**:
 
     ```powershell
@@ -54,6 +54,19 @@ GitHub CLI (`gh`, signed in) for publishing, and Python with Pillow only if the 
     Every launcher with automatic checks on sees a new release within 6 hours. Test the build first: the
     [in-game self-test](testing.md#in-game-self-test) on the tested Minecraft version at least. A release can't be pulled back
     from launchers that have already installed it, so fix forward with a newer version.
+
+## Build paths
+
+Compilers write the folder they build in into the debug information, and that folder usually holds your Windows
+user name (`C:\Users\<you>\...`). So `make_release.ps1`:
+
+1. maps a free drive letter (`Z:` down to `P:`) to the repository with `subst`, points `TEMP` there too, and runs
+   itself again from that drive, rebuilding everything (`build.ps1 -Rebuild`). The PDBs then only hold `Z:\...`
+   paths. The drive letter is removed when the script ends, even if it fails.
+2. Release builds also name only the PDB's file in the DLL and the EXE (see [Building](building.md#build-with-buildps1)).
+3. Before it publishes, it searches every file it made (the staged files, both PDBs, the installer, `latest.json`,
+   the checksums and the notes) for the repository's real folder, your profile folder, your user name and the
+   folders in between, as text and as UTF-16. If any turns up, it stops and publishes nothing.
 
 ## Signing
 

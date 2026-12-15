@@ -16,6 +16,9 @@
     <WarningLevel>4</WarningLevel>
     <LangVersion>latest</LangVersion>
     <Deterministic>true</Deterministic>
+    <!-- Paths under the repository become /_/ in the EXE and its PDB, so they don't carry the build folder (or the Windows user name). -->
+    <RepoRoot>$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)\..\'))</RepoRoot>
+    <PathMap>$(RepoRoot)=/_/</PathMap>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <StartupObject>Parasite.Launcher.App</StartupObject>

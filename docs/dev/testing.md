@@ -150,7 +150,7 @@ python tools\re\crashstack.py data\selftest\crash-20261211-153000.dmp
 python tools\re\crashstack.py data\selftest\crash-20261211-153000.dmp --all-threads --disasm 10
 ```
 
-It prints the exception, the crashing thread's registers and its call stack, found by scanning the stack for return addresses that follow a call. Each frame is shown as module + RVA. For `Minecraft.Windows.exe` it adds the start of the function (from `.pdata`) and its name when one of the `sigs-*.json` files knows it. For `ParasiteClient` and Windows DLLs it uses the symbol from a matching PDB through dbghelp, so keep the `.pdb` from the build that crashed. `--disasm N` shows N instructions before each game call site (default 6).
+It prints the exception, the crashing thread's registers and its call stack, found by scanning the stack for return addresses that follow a call. Each frame is shown as module + RVA. For `Minecraft.Windows.exe` it adds the start of the function (from `.pdata`) and its name when one of the `sigs-*.json` files knows it. For `ParasiteClient` and Windows DLLs it uses the symbol from a matching PDB through dbghelp, so keep the `.pdb` from the build that crashed. Release builds name only the PDB's file, so it looks next to the DLL, in `bin\Release` and `bin\Debug`, and in each folder given with `--symbols DIR` (for a release, unzip its `ParasiteClient-x.y.z-symbols.zip` and pass that folder). `--disasm N` shows N instructions before each game call site (default 6).
 
 ## Local server testing
 
