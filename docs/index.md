@@ -13,7 +13,7 @@ hide:
 [:material-download: Download](https://github.com/howlongtillimgone/parasite-client-bedrock/releases/latest/download/ParasiteClient-Setup.exe){ .md-button .md-button--primary }
 [Get started](getting-started/install.md){ .md-button }
 [:fontawesome-brands-discord: Join the Discord](https://discord.gg/7FPT94V4gB){ .md-button }
-[Browse all 121 features](using/features.md){ .md-button }
+[Browse all 129 features](using/features.md){ .md-button }
 [Source on GitHub](https://github.com/howlongtillimgone/parasite-client-bedrock){ .md-button }
 
 </div>
@@ -41,7 +41,7 @@ quality-of-life features. You can't switch that off, by design.
 
     ---
 
-    34 HUD items in the ParasiteGames look: frosted panels, gliding numbers, glow and veins. Drag, snap and
+    36 HUD items in the ParasiteGames look: frosted panels, gliding numbers, glow and veins. Drag, snap and
     restyle them live in the game.
 
     [:octicons-arrow-right-24: HUD, editor and effects](using/hud.md)
@@ -55,7 +55,7 @@ quality-of-life features. You can't switch that off, by design.
 
     [:octicons-arrow-right-24: Keys and controls](getting-started/keys.md)
 
--   :material-puzzle:{ .lg } **121 features**
+-   :material-puzzle:{ .lg } **129 features**
 
     ---
 
@@ -77,7 +77,7 @@ quality-of-life features. You can't switch that off, by design.
 
     ---
 
-    2,789 gate checks, a launcher self-test, and an in-game test that drives every hook and feature in your
+    3,123 gate and feature-logic checks, a launcher self-test, and an in-game test that drives every hook and feature in your
     own world.
 
     [:octicons-arrow-right-24: Testing](dev/testing.md)

@@ -18,10 +18,10 @@ C:\XboxGames\Minecraft for Windows\Content\Minecraft.Windows.exe
 | `anchors.py` | Finds functions from the text the game keeps: funcsig strings in assert descriptors `{file*, funcsig*}` and profiler labels. `python anchors.py $EXE "virtual void __cdecl ServerLevel::_subTick(void)"`, or `--grep "MinecraftGame::"` to list them |
 | `entt_hash.py` | FNV-1a type ids for EnTT components, and a check of which hash variant appears in the code |
 | `sigmaker.py` | Shortest unique pattern for a function start or an instruction. Relative operands are wildcarded and uniqueness in `.text` is verified. `python sigmaker.py $EXE 0xRVA` |
-| `sigcheck.py` | Checks a signature file: each pattern must match exactly once, and each `entt_assure` must resolve to a single call target. `python sigcheck.py $EXE sigs-1.26.70.json` (exit code 1 on failure) |
+| `sigcheck.py` | Checks a signature file: each pattern must match exactly once, and each `entt_assure` must resolve to a single call target. `python sigcheck.py $EXE sigs-1.26.71.json` (exit code 1 on failure) |
 
 ## Updating for a new game version
-1. `python sigcheck.py $EXE sigs-1.26.70.json`
+1. `python sigcheck.py $EXE sigs-1.26.71.json` (and the other `sigs-1.26.71-*.json` files)
    - `entt_assure` entries usually keep working. They only depend on the type name.
 2. For each failed function pattern:
    1. Find the function again by its anchor (the funcsig or label named in FINDINGS.md) with `anchors.py`.
@@ -33,5 +33,7 @@ C:\XboxGames\Minecraft for Windows\Content\Minecraft.Windows.exe
 | File | What it holds |
 |---|---|
 | `FINDINGS.md` | What is known about 1.26.70.3, with confidence levels and runtime checks |
+| `FINDINGS-6-1.26.71.md` | What moved in 1.26.71.1, and the new fixed addresses |
+| `sigs-1.26.71*.json` | The same signatures with 1.26.71.1 addresses, one file per area (all 328 verified) |
 | `sigs-1.26.70.json` | Machine-readable signatures for 1.26.70.3 (all 50 verified with `sigcheck.py`) |
 | `entt_names-1.26.70.txt` | All 12,090 EnTT type names in the build |

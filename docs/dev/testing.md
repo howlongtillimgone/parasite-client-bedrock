@@ -4,7 +4,7 @@ Parasite Client has four kinds of test, from pure logic that runs on every build
 
 | Test | Needs | Command | Checks |
 |---|---|---|---|
-| [Gate tests](#gate-tests) | Nothing | Runs in `build.ps1`, or `bin\Release\GateTests.exe` | The mode gate's and server rules' logic, exhaustively |
+| [Gate tests](#gate-tests) | Nothing | Runs in `build.ps1`, or `bin\Release\GateTests.exe` | The mode gate's and server rules' logic, exhaustively, and the decisions some features make |
 | [Launcher self-test](#launcher-self-test) | Nothing | `ParasiteLauncher.exe --selftest <folder>` | The launcher against made-up client states |
 | [In-game self-test](#in-game-self-test) | Minecraft, your own world | `ParasiteLauncher.exe --gametest` | Every hook and feature, inside the game |
 | [Local server](#local-server-testing) | Minecraft, a local server | `tools\bds\start-test-server.ps1` | That SERVER mode holds on a real server (by hand) |
@@ -21,8 +21,9 @@ Parasite Client has four kinds of test, from pure logic that runs on every build
 | `testWorldChange` | A different world starts again from SERVER; a server join keeps SERVER for as long as it's seen. |
 | `testServerRules` | The server-rules scope for every mode and verdict, judging and matching (case, exact addresses, `*`, blank rules), and that an unidentified server never allows a server-rules feature. |
 | `testNames` | The mode names the launcher and HUD show. |
+| `testFeatureLogic` | The decisions in `modules/FeatureLogic.hpp`: distance travelled, portal coordinates, when an item is low or used up, which slot to refill from, and when Safe Walk holds sneak (walking at an edge from every direction and speed). |
 
-It prints each failure with its line, then a total such as `GateTests: 2789 passed, 0 failed`, and exits with 1 if anything failed. [`build.ps1`](https://github.com/howlongtillimgone/parasite-client-bedrock/blob/main/build.ps1) runs it after every build and fails the build if it fails. Run it on its own with:
+It prints each failure with its line, then a total such as `GateTests: 3123 passed, 0 failed`, and exits with 1 if anything failed. [`build.ps1`](https://github.com/howlongtillimgone/parasite-client-bedrock/blob/main/build.ps1) runs it after every build and fails the build if it fails. Run it on its own with:
 
 ```powershell
 .\bin\Release\GateTests.exe
@@ -88,13 +89,14 @@ Exit codes: **0** everything passed, **1** something failed, **2** it couldn't r
 | World look | Time, weather and fog colour. |
 | Screen effects | Upside down and hue. |
 | Chat | A local line shows and is read back. In single-player only: a chat line is sent and echoed (signed chat or not), and a command runs. |
-| Movement | In your own worlds, standing on the ground: High Jump and Long Jump peak where they should, and the leap is stopped. |
+| Movement | In your own worlds, standing on the ground: High Jump and Long Jump peak where they should, and the leap is stopped. Safe Walk looks at the ground, and sees the same floor while you sneak. |
 | Players | Status flags, your hurt time, the player list and the Tab List. |
-| Inventory, Building | In your own worlds: your inventory on the in-game server and the best tool for the block under you; Scaffold, if you're holding a block. |
+| Inventory, Building | In your own worlds: your inventory on the in-game server and the best tool for the block under you; an item moved to an empty slot and back; Scaffold, if you're holding a block. |
+| World | In your own worlds: the dimension you're in, the Portal Calculator and Path Trail. |
 | Render | Sky and weather hidden, entities and hand hidden, block outline, hurt colour, view model. |
 | Game UI | Chat timestamps, the game's hotbar and chat moved and put back, scoreboard hidden, clear chat. |
 | HUD | The ParasiteGames look with frosted panels, the Classic look, the live HUD editor (snap to centre, undo), the Quick Wheel, a profile applied in the game. |
-| Overlay | Pictures and sound loaded, the splash, in-game menu pages, the menu closing, a profile saved from the game. |
+| Overlay | Pictures and sound loaded, the frame limit that Background FPS Saver uses, the splash, in-game menu pages, the menu closing, a profile saved from the game. |
 | Features | Every feature switched on for 8 frames, checked that it stayed on, and put back. |
 
 The feature sweep skips one-press and always-on features, overpowered features the gate doesn't allow at that moment, and a fixed list: `extras.discord`, `chat.autogg`, `view.cleanmode`, `input.centrecursor`, `extras.mumble`, `world.nuker` and `combat.killaura` (they act outside the game, or break blocks or hit mobs around you). At the end it takes a picture of the HUD with a set of HUD features on, and every feature goes back to how it was before the test.
@@ -150,7 +152,7 @@ python tools\re\crashstack.py data\selftest\crash-20261211-153000.dmp
 python tools\re\crashstack.py data\selftest\crash-20261211-153000.dmp --all-threads --disasm 10
 ```
 
-It prints the exception, the crashing thread's registers and its call stack, found by scanning the stack for return addresses that follow a call. Each frame is shown as module + RVA. For `Minecraft.Windows.exe` it adds the start of the function (from `.pdata`) and its name when one of the `sigs-*.json` files knows it. For `ParasiteClient` and Windows DLLs it uses the symbol from a matching PDB through dbghelp, so keep the `.pdb` from the build that crashed. Release builds name only the PDB's file, so it looks next to the DLL, in `bin\Release` and `bin\Debug`, and in each folder given with `--symbols DIR` (for a release, unzip its `ParasiteClient-x.y.z-symbols.zip` and pass that folder). `--disasm N` shows N instructions before each game call site (default 6).
+It prints the exception, the crashing thread's registers and its call stack, found by scanning the stack for return addresses that follow a call. Each frame is shown as module + RVA. For `Minecraft.Windows.exe` it adds the start of the function (from `.pdata`) and its name when one of the `sigs-*.json` files for that build of the game knows it. If the installed game isn't the build that crashed, it says so and leaves out the game frames it can't check. For `ParasiteClient` and Windows DLLs it uses the symbol from a matching PDB through dbghelp, so keep the `.pdb` from the build that crashed. Release builds name only the PDB's file, so it looks next to the DLL, in `bin\Release` and `bin\Debug`, and in each folder given with `--symbols DIR` (for a release, unzip its `ParasiteClient-x.y.z-symbols.zip` and pass that folder). `--disasm N` shows N instructions before each game call site (default 6).
 
 ## Local server testing
 

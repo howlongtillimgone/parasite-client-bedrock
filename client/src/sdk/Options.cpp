@@ -7,12 +7,12 @@
 
 #include <map>
 
-// FloatOption (1.26.70.3): vtable RVA 0x10351260; +0x08 impl* (holds the option id), +0x10 min, +0x14 max, +0x18 value.
+// FloatOption (1.26.71.1): vtable RVA 0x10379490; +0x08 impl* (holds the option id), +0x10 min, +0x14 max, +0x18 value.
 // Field of view = id 0x2F (range 30..110), gamma = id 0x32 (range 0..1).
 namespace pc::sdk::options {
 namespace {
 
-constexpr uintptr_t kFloatOptionVtblRva = 0x10351260;
+constexpr uintptr_t kFloatOptionVtblRva = 0x10379490;
 constexpr uint32_t kFovId = 0x2F, kGammaId = 0x32;
 
 std::atomic<bool> g_started{false}, g_done{false};

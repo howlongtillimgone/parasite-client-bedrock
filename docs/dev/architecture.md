@@ -71,7 +71,7 @@ The named mutex means one client per game process: a second injection fails `Loa
 | Step | Call | What it does |
 |---|---|---|
 | 1 | `paths::init`, `log::init` | Finds the data folder (the parent of `data\runtime`, or the repo root's `data` when loaded from the build folder) and starts `data\logs\client.log` (the previous run becomes `client.prev.log`). |
-| 2 | `game::init` | Reads the game's file version, base address and the `.text`, `.rdata` and `.data` ranges. Logs a warning if the version isn't `PC_TESTED_GAME_VERSION` (1.26.70.3). |
+| 2 | `game::init` | Reads the game's file version, base address and the `.text`, `.rdata` and `.data` ranges. Logs a warning if the version isn't `PC_TESTED_GAME_VERSION` (1.26.71.1). |
 | 3 | `config::load` | Reads `data\config.json`. |
 | 4 | `hooks::init` | Starts MinHook. If this fails the client unloads straight away. |
 | 5 | `gate::init` | Starts the world-file scan thread (gate signal 1). |

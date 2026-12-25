@@ -1,0 +1,196 @@
+{
+  "version": "1.26.71.1",
+  "notes": "Chat, name and death signatures for Minecraft.Windows.exe 1.26.71.1 (PE timestamp 0x6B1C57C1). Same format as sigs-1.26.71.json: function patterns start at the function's first byte; instruction patterns use 'offset' (added to the match) where the wanted address is not the match itself. See FINDINGS-3-chat.md for arguments, struct offsets and the runtime checks to do before calling or hooking anything. The rva of every entry was resolved in 1.26.71.1; other addresses quoted in these notes and in offset_note are from 1.26.70.3 (see FINDINGS-6-1.26.71.md).",
+  "sigs": {
+    "ClientNetworkHandler::handle(TextPacket)": {
+      "kind": "function",
+      "rva": "0x79F6D20",
+      "confidence": "high",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 78 01 00 00 48 8D AC 24 80 00 00 00 48 C7 85 F0 00 00 00 FE FF FF FF 41 0F B6 80 E8 00 00 00",
+      "offset_note": "void(ClientNetworkHandler* rcx, NetworkIdentifier const* rdx, TextPacket const* r8). NetEventCallback slot 249 (+0x7C8) in both client vtables 0x1045BEC0 / 0x105B60C0. Every incoming TextPacket on the client thread. Packet layout in FINDINGS-3-chat.md section 1."
+    },
+    "PacketDispatch.TextPacket": {
+      "kind": "instruction",
+      "rva": "0x2BBB620",
+      "confidence": "high",
+      "pattern": "4C 89 C1 4D 8B 01 48 8B 01 48 8B 80 C8 07 00 00",
+      "offset_note": "PacketHandlerDispatcherInstance<TextPacket>::handle thunk (leaf, no .pdata). The disp32 at match+12 is the NetEventCallback byte offset (0x7C8 = slot 249). Read it at runtime instead of hard-coding 249."
+    },
+    "ClientNetworkHandler::handle(ChatPacket)": {
+      "kind": "function",
+      "rva": "0x79F8630",
+      "confidence": "high",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 98 02 00 00 48 8D AC 24 80 00 00 00 48 C7 85 10 02 00 00 FE FF FF FF 48 8B 81 B8 00 00 00",
+      "offset_note": "void(ClientNetworkHandler*, NetworkIdentifier const*, ChatPacket const* r8). NEC slot 19. Managed (signed) chat lines: verifies the Chat Service signature ('Displayed', 'DroppedUnverified', ...) and shows accepted lines with GuiData::displayChatMessage (call at 0x79D3D67), so they also pass GuiData::_displayMessage. ChatPacket id 0x169, vtable 0x10315F10; payload not mapped."
+    },
+    "PacketDispatch.ChatPacket": {
+      "kind": "instruction",
+      "rva": "0x2BBC8B0",
+      "confidence": "high",
+      "pattern": "4C 89 C1 4D 8B 01 48 8B 01 48 8B 80 98 00 00 00",
+      "offset_note": "dispatcher thunk; disp32 at match+12 = 0x98 = slot 19"
+    },
+    "ClientNetworkHandler::handle(DeathInfoPacket)": {
+      "kind": "function",
+      "rva": "0x7A1EAB0",
+      "confidence": "high",
+      "pattern": "55 41 56 56 57 53 48 83 EC 70 48 8D 6C 24 70 48 C7 45 F8 FE FF FF FF 4C 89 C7 48 8B 49 60",
+      "offset_note": "void(ClientNetworkHandler*, NetworkIdentifier const*, DeathInfoPacket const* r8). Slot 70. packet+0x30 std::string cause key, +0x50 std::vector<std::string> params; stores I18n text in LocalPlayer+0x1178."
+    },
+    "PacketDispatch.DeathInfoPacket": {
+      "kind": "instruction",
+      "rva": "0x2BBCD90",
+      "confidence": "high",
+      "pattern": "4C 89 C1 4D 8B 01 48 8B 01 48 8B 80 30 02 00 00",
+      "offset_note": "dispatcher thunk; disp32 at match+12 = 0x230 = slot 70"
+    },
+    "ClientNetworkHandler::handle(RespawnPacket)": {
+      "kind": "function",
+      "rva": "0x79FA8C0",
+      "confidence": "high",
+      "pattern": "41 56 56 57 53 48 83 EC 28 4C 89 C6 48 89 CF 48 8B 49 60",
+      "offset_note": "void(ClientNetworkHandler*, NetworkIdentifier const*, RespawnPacket const* r8). Slot 116. packet+0x30 Vec3 position, +0x3C u8 state (0 searching, 1 server ready, 2 client ready)."
+    },
+    "PacketDispatch.RespawnPacket": {
+      "kind": "instruction",
+      "rva": "0x2BBB770",
+      "confidence": "high",
+      "pattern": "4C 89 C1 4D 8B 01 48 8B 01 48 8B 80 A0 03 00 00",
+      "offset_note": "dispatcher thunk; disp32 at match+12 = 0x3A0 = slot 116"
+    },
+    "GuiData::_displayMessage": {
+      "kind": "function",
+      "rva": "0x1C331D0",
+      "confidence": "high",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC A8 04 00 00 48 8D AC 24 80 00 00 00 0F 29 B5 10 04 00 00 48 C7 85 08 04 00 00 FE FF FF FF 44 89 85 A4 02 00 00",
+      "offset_note": "void(GuiData* rcx, GuiMessage* rdx, int r8d /*4 for everything except system messages, which pass their own*/). Every line that reaches the chat (chat, raw, translated, system, whisper, JSON/textObject, announcement, local client messages) passes here with readable text. It MOVES fields out of the GuiMessage: read it before calling the original. GuiMessage: +0x00 u32 type, +0x08 std::string author, +0x28 std::string message, +0x48 std::optional<std::string> filtered (engaged byte +0x68)."
+    },
+    "GuiData::_addToMessageList": {
+      "kind": "function",
+      "rva": "0x1C310E0",
+      "confidence": "medium",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC B8 01 00 00 48 8D AC 24 80 00 00 00 48 C7 85 30 01 00 00 FE FF FF FF 44 89 85 EC 00 00 00",
+      "offset_note": "inner push into GuiData+0x178 std::vector of 0x118-byte entries (kept at 100). Called from _displayMessage and 0x1C0ACC0. Element layout not mapped."
+    },
+    "GuiData::displayRawMessage": {
+      "kind": "function",
+      "rva": "0x1C37F60",
+      "confidence": "high",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC E8 01 00 00 48 8D AC 24 80 00 00 00 48 C7 85 60 01 00 00 FE FF FF FF 44 89 CF 4C 89 C3",
+      "offset_note": "void(GuiData*, std::string const& msg, std::optional<std::string> const& filtered, u16 flags r9w (0), bool [rsp+0x20] (0)). GuiMessage type 2. Used by LocalPlayer::displayClientMessage and the TextPacket 'raw' case."
+    },
+    "GuiData::displayChatMessage": {
+      "kind": "function",
+      "rva": "0x1C389A0",
+      "confidence": "high",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC E8 01 00 00 48 8D AC 24 80 00 00 00 48 C7 85 60 01 00 00 FE FF FF FF 4C 89 CF 4C 89 C3 48 89 CE",
+      "offset_note": "void(GuiData*, std::string const& author, std::string const& message, std::optional<std::string> const& filtered, std::string const& xuid [rsp+0x20], std::string const& platformId [rsp+0x28], u16 [rsp+0x30] (0x100)). GuiMessage type 1."
+    },
+    "GuiData::displaySystemMessage": {
+      "kind": "function",
+      "rva": "0x1C39A20",
+      "confidence": "high",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC E8 01 00 00 48 8D AC 24 80 00 00 00 48 C7 85 60 01 00 00 FE FF FF FF 4C 89 CF 4C 89 C3 49 89 D6 48 89 CE C7 85 80 00 00 00 04 00 00 00",
+      "offset_note": "void(GuiData*, std::string const& msg, std::optional<std::string> const& filtered, std::string const& extra (game passes \"\"), int category [rsp+0x20] (game passes 4)). GuiMessage type 4. 11 callers incl. the client command runner's local errors."
+    },
+    "GuiData::displayLocalizedMessage": {
+      "kind": "function",
+      "rva": "0x1C39060",
+      "confidence": "medium",
+      "pattern": "55 41 56 56 57 53 48 81 EC 50 02 00 00 48 8D AC 24 80 00 00 00 0F 29 B5 C0 01 00 00 48 C7 85 B8 01 00 00 FE FF FF FF 4C 89 CF",
+      "offset_note": "GuiMessage type 3 from a translation key + params (called with e.g. 'commands.camera.perspective.option'). Argument types not fully mapped; prefer displayRawMessage."
+    },
+    "LocalPlayer::displayClientMessage": {
+      "kind": "function",
+      "rva": "0x35D55D0",
+      "confidence": "high",
+      "pattern": "55 56 48 83 EC 58 48 8D 6C 24 50 48 C7 45 00 FE FF FF FF 4C 89 45 F8 48 89 D6",
+      "offset_note": "virtual, slot 197 of the LocalPlayer vtable 0x10428D40. void(LocalPlayer* rcx, std::string const& msg rdx, std::optional<std::string> const& filtered r8). Reads [this+0xDB0] = IClientInstance*, getGuiData (ci vtable +0x5F0) and calls GuiData::displayRawMessage. Local only, nothing is sent."
+    },
+    "TextPacket::TextPacket(TextPacketPayload&&)": {
+      "kind": "function",
+      "rva": "0x60A0120",
+      "confidence": "high",
+      "pattern": "56 48 83 EC 20 48 89 CE 48 B8 02 00 00 00 01 00 00 00 48 89 41 08 66 C7 41 10 00 00 0F 57 C0 0F 11 41 18 C7 41 28 00 00 00 00 48 8D 05 ?? ?? ?? ?? 48 89 01 0F B6 02",
+      "offset_note": "TextPacket* (TextPacket* this, TextPacketPayload&& p). The lea at match+0x2A loads the TextPacket vtable (0x1034A960). sizeof(TextPacket) = 0xF8."
+    },
+    "TextPacket::createChat": {
+      "kind": "instruction",
+      "rva": "0x60A35B0",
+      "offset": "-0x3A5",
+      "confidence": "high",
+      "pattern": "C6 44 24 20 00 4C 8D 45 F0 4C 8D 4D 50 48 8B 4D 70 B2 01",
+      "offset_note": "match is the 'mov dl,1 (type chat)' call setup inside the function; offset -0x3A5 gives the start 0x607E100. Function-start bytes are shared with createWhisper (0x6080510, dl=7) and createAnnouncement (0x6080B20, dl=8). TextPacket* (TextPacket* out /*sret, 0xF8 bytes*/, std::string const& author, std::string const& message, std::optional<std::string> const& filtered, std::string const& xuid [rsp+0x20], std::string const& platformChatId [rsp+0x28])."
+    },
+    "ScreenModel::sendChatMessage": {
+      "kind": "function",
+      "rva": "0x160EFF0",
+      "confidence": "high",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 28 03 00 00 48 8D AC 24 80 00 00 00 48 C7 85 A0 02 00 00 FE FF FF FF 48 89 95 88 02 00 00",
+      "offset_note": "bool(ScreenModel* rcx, std::string const& message rdx). The game's own 'send a chat line' (non-command). Legacy path: TextPacket::createChat(author=LocalPlayer+0xC00, ...) then ci->getPacketSender()->vtbl[2](packet). Managed (signed) chat path when [this+0x198] valid and [[this+0x1A8]+0x200]==1. this is the chat screen's model (ChatScreenController+0xD48); there is no static path to it."
+    },
+    "ChatScreenController::_sendChatMessage": {
+      "kind": "function",
+      "rva": "0x1685FA0",
+      "confidence": "medium",
+      "pattern": "55 41 57 41 56 56 57 53 48 81 EC D8 00 00 00 48 8D AC 24 80 00 00 00 0F 29 75 40 48 C7 45 38 FE FF FF FF 48 89 CE",
+      "offset_note": "void(ChatScreenController* rcx). Text box string at this+0xD60, model at this+0xD48. If text starts with '/', calls the command runner 0x77082B0, else ScreenModel::sendChatMessage. Hook point for outgoing chat/commands typed by the player."
+    },
+    "ClientCommandRunner::execute": {
+      "kind": "function",
+      "rva": "0x772D4E0",
+      "confidence": "high",
+      "pattern": "55 41 57 41 56 41 54 56 57 53 48 81 EC 80 01 00 00 48 8D AC 24 80 00 00 00 48 C7 85 F8 00 00 00 FE FF FF FF 48 89 CE 48 8B 02",
+      "offset_note": "bool(std::string const& line /*rcx, with the leading '/'*/, Bedrock::NonOwnerPointer<IClientInstance>* rdx /*by-value temp, 24 bytes {ControlBlock* cb; ctrl* sp; IClientInstance* ptr}, callee destroys it*/). Tries client commands, else MinecraftCommands::requestCommandExecution (0x26EFC60) which sends a CommandRequestPacket on a remote server. Name is ours (no anchor)."
+    },
+    "MinecraftCommands::requestCommandExecution": {
+      "kind": "function",
+      "rva": "0x2714C80",
+      "confidence": "medium",
+      "pattern": "55 56 57 48 83 EC 70 48 8D 6C 24 70 48 C7 45 F8 FE FF FF FF 4C 89 C8",
+      "offset_note": "MCRESULT(MinecraftCommands*, MCRESULT* out, unique_ptr<CommandOrigin>&&, std::string const& cmd, int version [rsp+0x20] (0x39), bool [rsp+0x28]). Needs a CommandOrigin; prefer ClientCommandRunner::execute."
+    },
+    "ClientInstance::getLocalPlayer": {
+      "kind": "function",
+      "rva": "0x797A140",
+      "confidence": "high",
+      "pattern": "48 83 EC 48 48 8B 05 ?? ?? ?? ?? 48 31 E0 48 89 44 24 40 48 8D 91 78 02 00 00",
+      "offset_note": "virtual, ClientInstance vtable 0x105B31B0 slot 13 (+0x68). LocalPlayer*(ClientInstance*)."
+    },
+    "ClientInstance::getGuiData": {
+      "kind": "function",
+      "rva": "0x798EDB0",
+      "confidence": "high",
+      "pattern": "56 57 53 48 83 EC 20 48 8B B9 78 06 00 00",
+      "offset_note": "virtual, slot 190 (+0x5F0). NonOwnerPointer<GuiData>* (ClientInstance*, NonOwnerPointer<GuiData>* out). GuiData* = [ClientInstance+0x678] (disp32 at match+10); its control block shared_ptr is at GuiData+0x30."
+    },
+    "ClientInstance::getPacketSender": {
+      "kind": "function",
+      "rva": "0x7997B00",
+      "confidence": "high",
+      "pattern": "48 8B 81 00 02 00 00 C3",
+      "offset_note": "virtual, slot 264 (+0x840): mov rax,[rcx+0x200]; ret. PacketSender* = [ClientInstance+0x200]; the game sends chat/commands with PacketSender vtable slot 2 (+0x10), void(PacketSender*, Packet&)."
+    },
+    "Actor.nameTagRead": {
+      "kind": "instruction",
+      "rva": "0x1BF2768",
+      "confidence": "medium",
+      "pattern": "49 8B 84 24 ?? ?? ?? ?? 48 85 C0 0F 84 ?? ?? ?? ?? 8B 48 08 48 8B 00 29 C1 81 E1 F8 FF 07 00 48 8D 1D",
+      "offset_note": "inlined Actor::getNameTag in the actor save code: disp32 at match+4 = SynchedActorData* member of Actor (0x150). items = *(DataItem***)(sad); NAME = items[4] if (end-begin) > 0x20; DataItem vtbl slot 2 returns type (4 = string); text = std::string at DataItem+0x10."
+    },
+    "std::string::_Reallocate_for (game allocator)": {
+      "kind": "function",
+      "rva": "0x8F7F40",
+      "confidence": "medium",
+      "pattern": "41 57 41 56 41 55 41 54 56 57 53 48 83 EC 30 48 85 D2 0F 88 ?? ?? ?? ?? 4C 89 CB",
+      "offset_note": "std::string*(std::string* self rcx, size_t newLen rdx, <empty lambda> r8 (ignored), char const* src r9): replaces the contents with src[0..newLen) using the game's allocator (global allocator object pointer at .data 0x138E3BF8, vtable +0x08 = allocate). 15,504 call sites. Use it to change a string the game will later free (e.g. GuiMessage fields) when the new text is longer than its capacity."
+    },
+    "NameTagRender::renderOne": {
+      "kind": "function",
+      "rva": "0x36836A0",
+      "confidence": "medium",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 58 03 00 00 48 8D AC 24 80 00 00 00 44 0F 29 BD C0 02 00 00",
+      "offset_note": "renders one name tag; r8 = NameTagRenderObject* (0x90 bytes, std::string text at +0x00, world position floats around +0x50). Called in a loop by 0x5D34540 (LevelRendererPlayer vtable 0x104F32F0 slot 17) over a vector at frame+0x32C8."
+    }
+  }
+}

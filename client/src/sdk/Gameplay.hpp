@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-// Gameplay calls from tools/re/FINDINGS-4-gameplay.md (1.26.70.3).
+// Gameplay calls from tools/re/FINDINGS-4-gameplay.md (1.26.70.3 and 1.26.71.1).
 //  - Server side (your own player on the in-game server, inside onHostServerTick only): placing a block with the held
 //    item, eating, moving items to the offhand / armour, picking a hotbar slot. These are the calls the server itself
 //    makes for your inputs, followed by the same packets it sends, so your client shows the result.
@@ -33,6 +33,7 @@ bool selectSlot(PlayerTick& t, int slot);             // also tells your client
 bool eatSlot(PlayerTick& t, int slot);                // eats / drinks the hotbar item at once, then reselects
 bool swapToOffhand(PlayerTick& t, int invSlot);       // inventory slot <-> offhand
 bool swapToArmour(PlayerTick& t, int invSlot, int armourSlot);
+bool swapSlots(PlayerTick& t, int a, int b);          // two inventory slots (0..35, hotbar = 0..8)
 // Best hotbar slot to break `block` with (-1 if none is better than `current`), using the game's own speeds.
 int bestToolSlot(PlayerTick& t, const void* block, int current);
 
@@ -40,6 +41,10 @@ int bestToolSlot(PlayerTick& t, const void* block, int current);
 struct Probe { bool done = false, inventory = false; int selected = -1, filled = 0, best = -1; std::string held, under, why; };
 void requestProbe();
 Probe probe();
+// Self-test: swaps a filled slot with an empty one and back, on the next host tick, checking the items each time.
+struct SwapTest { bool done = false, ok = false; std::string detail; };
+void requestSwapTest();
+SwapTest swapTest();
 // Blocks placed through placeBlock() this session (newest last), and breaking blocks again (your own worlds only).
 std::vector<blocks::BlockPos> placedLog();
 void requestBreak(const std::vector<blocks::BlockPos>& positions);

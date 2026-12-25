@@ -10,13 +10,13 @@
 
 [![Latest release](https://img.shields.io/github/v/release/howlongtillimgone/parasite-client-bedrock?style=for-the-badge&color=d4a52c&label=latest)](https://github.com/howlongtillimgone/parasite-client-bedrock/releases/latest)
 [![Licence: GPL-3.0](https://img.shields.io/badge/licence-GPL--3.0-dc2a22?style=for-the-badge)](LICENSE)
-[![Minecraft Bedrock 1.26.70](https://img.shields.io/badge/minecraft%20bedrock-1.26.70.3-d4a52c?style=for-the-badge)](https://minecraft.parasitegames.studio/reference/changelog/)
+[![Minecraft Bedrock 1.26.71](https://img.shields.io/badge/minecraft%20bedrock-1.26.71.1-d4a52c?style=for-the-badge)](https://minecraft.parasitegames.studio/reference/changelog/)
 [![Windows 10/11](https://img.shields.io/badge/windows-10%20%7C%2011-1d1415?style=for-the-badge&logo=windows&logoColor=white)](https://minecraft.parasitegames.studio/getting-started/install/)
 [![C++23](https://img.shields.io/badge/C%2B%2B-23-1d1415?style=for-the-badge&logo=cplusplus&logoColor=white)](https://minecraft.parasitegames.studio/dev/architecture/)
 <br>
 [![Docs](https://img.shields.io/badge/docs-read%20the%20site-dc2a22?style=for-the-badge&logo=materialformkdocs&logoColor=white)](https://minecraft.parasitegames.studio/)
 [![Docs build](https://img.shields.io/github/actions/workflow/status/howlongtillimgone/parasite-client-bedrock/docs.yml?branch=main&label=docs%20build&style=for-the-badge)](https://github.com/howlongtillimgone/parasite-client-bedrock/actions/workflows/docs.yml)
-[![Features](https://img.shields.io/badge/features-121-d4a52c?style=for-the-badge)](https://minecraft.parasitegames.studio/using/features/)
+[![Features](https://img.shields.io/badge/features-129-d4a52c?style=for-the-badge)](https://minecraft.parasitegames.studio/using/features/)
 
 **[Download](https://github.com/howlongtillimgone/parasite-client-bedrock/releases/latest/download/ParasiteClient-Setup.exe)** ·
 **[Documentation](https://minecraft.parasitegames.studio/)** ·
@@ -32,7 +32,7 @@
 ---
 
 Parasite Client gives Minecraft: Bedrock Edition (the Windows GDK build) a frosted, animated HUD, a full in-game
-menu, a Quick Wheel, a live HUD editor and a desktop launcher, plus **121 features**: from FPS counters and
+menu, a Quick Wheel, a live HUD editor and a desktop launcher, plus **129 features**: from FPS counters and
 keystrokes to fly, X-ray and ESP.
 
 The overpowered features only ever run **in your own worlds**. On servers and Realms you get fair, client-side
@@ -59,13 +59,13 @@ area where every new release is posted.
   <img src="https://img.shields.io/badge/-HOSTED-8a6420?style=flat-square" alt="HOSTED" align="center"> or
   <img src="https://img.shields.io/badge/-SERVER-2f5d8f?style=flat-square" alt="SERVER" align="center">, and it fails
   safe to SERVER when it isn't sure.
-- **A HUD you can shape.** 34 HUD items in the ParasiteGames look: frosted blur, gliding numbers, glow, smoke and
+- **A HUD you can shape.** 36 HUD items in the ParasiteGames look: frosted blur, gliding numbers, glow, smoke and
   veins, sound effects. Drag, snap, resize and restyle them live in the game.
 - **Three ways in.** The in-game menu on <kbd>Insert</kbd>, the Quick Wheel on <kbd>Left Alt</kbd>, and a desktop
   launcher on <kbd>Right Shift</kbd>. Favourites, profiles and key binds are shared between all three.
 - **Built to survive updates.** Game functions are found by byte signature when the client loads. When an update
   moves something, only the features that need it grey out, each with a reason. The rest keep working.
-- **Tested in the real game.** 2,789 gate checks, a launcher self-test, and an in-game test that drives every hook
+- **Tested in the real game.** 3,123 gate and feature-logic checks, a launcher self-test, and an in-game test that drives every hook
   and feature in your own world, with a crash catcher if anything goes wrong.
 - **No game files changed.** The client loads into the running game and unloads cleanly. Nothing is installed into
   Minecraft, and the client itself sends nothing over the internet.
@@ -89,14 +89,14 @@ area where every new release is posted.
 
 | Group | Runs | Features |
 |---|---|---|
-| **HUD** (34) | Anywhere | FPS, CPS, Keystrokes, Mouse Strokes, Coordinates, Direction, Armour HUD, Potion HUD, Ping, Reach Display, Combo Counter, Speed Display, Clock, Stopwatch, Tab List, item counters, warnings, Active Features, Key Binds… |
-| **Visuals** (31) | Anywhere | Zoom, Freelook, FOV Changer, Custom Crosshair, Block Outline, Chunk Borders, Hitboxes, Time and Weather Changer, Fog Colour, Motion Blur, Hurt Colour, Item Physics, View Model, Waypoints, Screenshot… |
+| **HUD** (36) | Anywhere | FPS, CPS, Keystrokes, Mouse Strokes, Coordinates, Direction, Armour HUD, Potion HUD, Ping, Reach Display, Combo Counter, Speed Display, Clock, Stopwatch, Session Stats, Tab List, item counters, warnings, Active Features, Key Binds… |
+| **Visuals** (32) | Anywhere | Zoom, Freelook, FOV Changer, Custom Crosshair, Hit Marker, Block Outline, Chunk Borders, Hitboxes, Time and Weather Changer, Fog Colour, Motion Blur, Hurt Colour, Item Physics, View Model, Waypoints, Screenshot… |
 | **Input** (12) | Anywhere | Quick Wheel, Toggle Sprint, Toggle Sneak, Sensitivity, CPS Limiter, Java Inventory Hotkeys, Movable Vanilla HUD… |
 | **Chat** (11) | Anywhere | Chat Hotkeys, Chat Timestamps, Compact Chat, Message Logger, Death Logger, Auto GG, Auto-Reconnect… |
-| **Extras** (5) | Anywhere | Discord Status, Nick, 20-20-20 Reminder, MumbleLink, DVD Screen |
-| **Movement** (11) | Your worlds | Fly, Speed, Air Jump, High Jump, Long Jump, Glide, Spider, Jesus, Step-Up, No Fall Damage, Anti-Void |
-| **Vision** (6) | Your worlds | X-Ray, Fullbright, Mob ESP, Mob Tracers, Freecam, Player ESP (alone only) |
-| **World** (7) | Your worlds | Instant Break, Nuker, Scaffold, Fast Place, Auto Tool, Auto Eat, Auto Armour |
+| **Extras** (6) | Anywhere | Discord Status, Background FPS Saver, Nick, 20-20-20 Reminder, MumbleLink, DVD Screen |
+| **Movement** (12) | Your worlds | Fly, Speed, Air Jump, High Jump, Long Jump, Glide, Spider, Jesus, Step-Up, No Fall Damage, Anti-Void, Safe Walk |
+| **Vision** (7) | Your worlds | X-Ray, Path Trail, Fullbright, Mob ESP, Mob Tracers, Freecam, Player ESP (alone only) |
+| **World** (9) | Your worlds | Instant Break, Nuker, Scaffold, Fast Place, Auto Tool, Auto Eat, Auto Armour, Hotbar Refill, Portal Calculator |
 | **Combat** (4) | Alone only | Kill Aura, Reach, No Knockback, Auto Totem |
 
 Every feature, its settings and its default key are in
@@ -141,7 +141,7 @@ flowchart LR
         S["Signature scan<br/>(libhat)"]
         H["Hooks<br/>(MinHook)"]
         G{"Mode gate"}
-        M["Feature manager<br/>121 features"]
+        M["Feature manager<br/>129 features"]
         O["Overlay<br/>(Dear ImGui, DX11/DX12)"]
         D --> S --> H
         H -- "player tick<br/>(game thread)" --> M
@@ -185,7 +185,7 @@ This builds `ParasiteClient.dll`, `ParasiteLauncher.exe` and `GateTests.exe`. Yo
 
 | Test | Command | What it checks |
 |---|---|---|
-| Gate tests | runs at the end of `build.ps1` | 2,789 checks of the mode gate's logic: every mode, scope and transition |
+| Gate tests | runs at the end of `build.ps1` | 3,123 checks: the mode gate's logic (every mode, scope and transition) and the decisions some features make |
 | Launcher self-test | `ParasiteLauncher.exe --selftest <folder>` | Opens the launcher off-screen with made-up states, checks what shows and what it sends, and saves a picture of each page |
 | In-game test | `ParasiteLauncher.exe --gametest` | In one of your own worlds: drives every hook and switches each feature on and off, with pictures and a report in `data\selftest`. Watches for crashes and saves a dump |
 

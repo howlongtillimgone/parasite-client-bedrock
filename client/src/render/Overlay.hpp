@@ -34,5 +34,7 @@ void requestScreenshot();             // PNG of the next frame without the overl
 void requestCapture(std::wstring file);   // PNG of the next frame WITH the overlay (self-test; DirectX 11)
 void setHidden(bool hidden);          // hide everything we draw
 bool hidden();
+// Slow the game's drawing to this many frames per second, for this frame only (ask again every frame). Render thread.
+void requestFpsLimit(float fps);
 
 } // namespace pc::overlay

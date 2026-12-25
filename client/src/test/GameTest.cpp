@@ -315,6 +315,39 @@ void buildSteps() {
             if (p.inventory) check(p.best >= 0 && p.best <= 8, "Inventory", "best tool (the game's mining speeds)",
                   std::format("for {} under you: hotbar slot {}", p.under.empty() ? "the block" : p.under, p.best + 1));
         } });
+        g_steps.push_back({ "Inventory", "move an item to an empty slot and back", 30, [] { sdk::gameplay::requestSwapTest(); }, nullptr, [] {
+            const auto r = sdk::gameplay::swapTest();
+            check(r.done && r.ok, "Inventory", "an item moved to another slot and back (Hotbar Refill)", r.done ? r.detail : "the in-game server didn't tick");
+        } });
+        g_steps.push_back({ "Movement", "safe walk looks at the ground, standing and sneaking", 80, [] {
+                g_u0 = features::safeWalkScan().scans;
+                if (Module* m = find("move.safewalk"); m && m->available()) m->setEnabled(true);
+            },
+            [](int f) {
+                if (f == 35) { const auto s = features::safeWalkScan(); g_u1 = s.edges; g_f0 = s.feet; }
+                if (f >= 36) input::gameinput::frameTweaks().hold(VK_SHIFT);   // sneak for the second half
+            },
+            [] {
+                const auto s = features::safeWalkScan();
+                if (Module* m = find("move.safewalk"); m && !g_wasEnabled["move.safewalk"]) m->setEnabled(false);
+                if (!sdk::localPlayer().onGround) add(R::Skip, "Movement", "Safe Walk checks the ground around you", "you weren't standing on the ground");
+                else check(s.scans > g_u0, "Movement", "Safe Walk checks the ground around you", std::format("{} checks, {}", s.scans - g_u0, s.edges ? "a drop next to you" : "no drop next to you"));
+                // If sneaking changed where it thinks the floor is, it could hold sneak for ever.
+                if (sdk::localPlayer().onGround) check(std::abs(s.feet - g_f0) < 0.05f && s.edges == g_u1, "Movement", "Safe Walk sees the same floor while you sneak",
+                      std::format("feet {:.2f} then {:.2f}, edges {:X} then {:X}, sneaking {}", g_f0, s.feet, g_u1, s.edges, sdk::gameplay::localFlags().sneaking));
+            } });
+        g_steps.push_back({ "World", "portal calculator and path trail", 40, [] {
+                for (const char* id : { "world.portalcalc", "vision.trail" }) if (Module* m = find(id)) m->setEnabled(true);
+            },
+            [](int f) { if (f == 30) shot("portal-calculator"); },
+            [] {
+                const int dim = sdk::world::dimensionKind();
+                Module* m = find("world.portalcalc");
+                const bool drawn = m && m->hudLastDrawn() && GetTickCount64() - m->hudLastDrawn() < 1000;
+                check(dim >= 0, "World", "the dimension you're in is known", dim == 0 ? "Overworld" : dim == 1 ? "Nether" : dim == 2 ? "the End" : "unknown");
+                check(drawn == (dim == 0 || dim == 1), "World", "Portal Calculator shows the matching spot", dim == 2 ? "hidden in the End" : drawn ? "shown" : "not shown");
+                for (const char* id : { "world.portalcalc", "vision.trail" }) if (Module* x = find(id); x && !g_wasEnabled[id]) x->setEnabled(false);
+            } });
         const auto held = sdk::stats::get().mainHand;
         if (sdk::localPlayer().onGround && !held.empty() && features::scaffoldPlaceable(held.name)) {
             g_steps.push_back({ "Building", "scaffold (jumps, places blocks under you, breaks them again)", 60, [] {
@@ -539,6 +572,10 @@ void buildSteps() {
             else if (ui::theme().soundVolume <= 0.f) add(R::Skip, "Overlay", "sound effects", "sound effects are off in the HUD look");
             else check(ui::sound::played() > before, "Overlay", "sound effects play", "a soft tick");
         } });
+    g_steps.push_back({ "Overlay", "frame rate held at 30", 50, nullptr, [](int) { overlay::requestFpsLimit(30.f); }, [] {
+        const float fps = overlay::status().fps;
+        check(fps > 5.f && fps < 34.f, "Overlay", "frame limit for the background (Background FPS Saver)", std::format("{:.0f} fps with a limit of 30", fps));
+    } });
     g_steps.push_back({ "Overlay", "splash", 80, [] { g_u0 = ui::splash::shownCount(); ui::splash::play(); },
         [](int f) { if (f == 70) shot("splash"); },
         [] { check(ui::splash::shownCount() > g_u0, "Overlay", "splash plays", "picture 'splash'"); } });
@@ -609,7 +646,7 @@ bool featureSweep() {
 void showcaseOn(bool on) {
     static const char* kIds[] = { "hud.direction", "hud.speed", "hud.entities", "hud.memory", "hud.armour", "hud.potions", "hud.health", "hud.xp",
                                   "hud.hunger", "hud.lookingat", "hud.combo", "hud.reach", "hud.arrows", "hud.mousestrokes", "view.chunkborders", "view.hitboxes",
-                                  "hud.arraylist", "hud.keybinds" };
+                                  "hud.arraylist", "hud.keybinds", "hud.session" };
     for (const char* id : kIds)
         if (Module* m = find(id)) {
             if (on) m->setEnabled(true);

@@ -34,9 +34,9 @@ static_assert(kAttributesComponent == 0xFD3B0613u && kEquipmentComponent == 0xB0
 
 constexpr uint32_t kHitResultComponent = entt::typeId("HitResultComponent");
 static_assert(kHitResultComponent == 0x5AF5CF0Eu);
-constexpr uintptr_t kHitHolderVtblRva = 0x1046C780;   // FINDINGS-3-camera.md section 6
+constexpr uintptr_t kHitHolderVtblRva = 0x104949B0;   // FINDINGS-3-camera.md section 6
 
-constexpr uintptr_t kAttrInstanceVtblRva = 0x1032DC00;
+constexpr uintptr_t kAttrInstanceVtblRva = 0x10355E30;
 constexpr size_t kAttrInstanceSize = 0x88, kItemStackSize = 0x98;
 constexpr size_t kPlayerInventoryOff = 0x5F8;
 
@@ -100,6 +100,9 @@ bool readItem(uintptr_t stack, ItemInfo& out, bool withDamage) {
     }
     out.name = it->second;
     out.count = count;
+    int16_t aux = 0;
+    entt::read(stack + 0x20, aux);
+    out.aux = aux;
     int16_t maxDamage = 0;
     entt::read(item + 0x160, maxDamage);
     out.maxDamage = maxDamage > 0 && maxDamage < 32000 ? maxDamage : 0;

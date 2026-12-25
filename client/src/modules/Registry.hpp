@@ -53,6 +53,14 @@ namespace pc::features {
     void addHudExtra(std::vector<std::unique_ptr<Module>>& v);    // Active Features, Key Binds
     std::unique_ptr<Module> makeQuickWheel();
     void addVanillaUi(std::vector<std::unique_ptr<Module>>& v);
+    void addEverydayHud(std::vector<std::unique_ptr<Module>>& v);   // Session Stats, Low Item Warning
+    void addHitMarker(std::vector<std::unique_ptr<Module>>& v);
+    void addFpsSaver(std::vector<std::unique_ptr<Module>>& v);
+    void addSafeWalk(std::vector<std::unique_ptr<Module>>& v);
+    void addPathTrail(std::vector<std::unique_ptr<Module>>& v);
+    void addExploreWorld(std::vector<std::unique_ptr<Module>>& v);  // Portal Calculator, Hotbar Refill
+    struct SafeWalkScan { uint64_t scans; uint32_t edges; float feet; };
+    SafeWalkScan safeWalkScan();                                    // Safe Walk's last look at the ground (self-test)
     bool scaffoldPlaceable(const std::string& itemName);   // Scaffold would place this held item (self-test)
 
     // Waypoints of the world or server you're in (the launcher's waypoint manager).

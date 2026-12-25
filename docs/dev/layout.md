@@ -49,6 +49,7 @@ parasite-client-bedrock/
 │       │   ├── ModuleManager.cpp    Enforces the gate every frame, key binds, calls the callbacks
 │       │   ├── Registry.cpp         Creates every feature, in menu order
 │       │   ├── HudText.hpp          labelValue, glide, text and other HUD drawing helpers
+│       │   ├── FeatureLogic.hpp     Pure logic: decisions some features make (unit-tested)
 │       │   ├── qol/                 Safe features (HUD, visuals, input, chat, extras), one group per file
 │       │   └── op/                  Overpowered features (movement, vision, world, combat)
 │       ├── render/                  Overlay on the game's swapchain
@@ -95,7 +96,7 @@ parasite-client-bedrock/
 │   └── Fonts/                       Oswald (OFL) and Special Elite (Apache 2.0) with their licences
 ├── tests/
 │   ├── GateTests.vcxproj            Console app, includes client\src for the gate headers
-│   └── src/GateTests.cpp            Exhaustive checks of GateLogic.hpp and ServerRulesLogic.hpp
+│   └── src/GateTests.cpp            Checks of GateLogic.hpp, ServerRulesLogic.hpp and FeatureLogic.hpp
 ├── third_party/                     Vendored, each with its licence
 │   ├── imgui/                       Dear ImGui 1.93.1 with the DX11 and DX12 backends
 │   ├── minhook/                     MinHook
@@ -112,9 +113,9 @@ parasite-client-bedrock/
 │   │   ├── entt_hash.py             EnTT component type ids
 │   │   ├── compsize.py              EnTT component sizes from the code
 │   │   ├── crashstack.py            Reads a --gametest crash dump
-│   │   ├── sigs-1.26.70*.json       Signatures for 1.26.70.3, one file per area
+│   │   ├── sigs-<version>*.json     Signatures for one game version, one file per area
 │   │   ├── FINDINGS*.md             What's known about the game's code, with confidence levels
-│   │   └── entt_names-1.26.70.txt   Every EnTT type name in that build
+│   │   └── entt_names-1.26.70.txt   Every EnTT type name in 1.26.70.3
 │   ├── bds/
 │   │   └── start-test-server.ps1    Local Bedrock Dedicated Server for SERVER-mode testing
 │   ├── release/

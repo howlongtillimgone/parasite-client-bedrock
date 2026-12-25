@@ -9,8 +9,8 @@ namespace pc::sdk::blocks {
 namespace {
 
 constexpr uint32_t kBlockSourceComp = entt::typeId("BlockSourceComponent");
-constexpr uintptr_t kGameModeVtblRva = 0x10447940;      // GameMode (1.26.70.3)
-constexpr uintptr_t kSurvivalModeVtblRva = 0x104479E0;  // SurvivalMode wrapper
+constexpr uintptr_t kGameModeVtblRva = 0x1046FB70;      // GameMode (1.26.71.1)
+constexpr uintptr_t kSurvivalModeVtblRva = 0x1046FC10;  // SurvivalMode wrapper
 constexpr int kSlotGetBlock = 2, kSlotDestroyBlock = 2, kSlotAttack = 15;
 
 std::atomic<int> g_nameOffset{-1};

@@ -8,7 +8,7 @@ This page covers what you need, how to install Parasite Client, and what happens
 |---|---|
 | Windows | Windows 10 (version 1809 or newer) or Windows 11, 64-bit. |
 | Minecraft | **Minecraft: Bedrock Edition for Windows**, the current version from the Microsoft Store or the Xbox app (the "GDK" build, installed under `XboxGames\Minecraft for Windows` on one of your drives). Java Edition, consoles and phones aren't supported. |
-| Game version | Tested with **1.26.70.3**. Other versions load, but features whose game data can't be found are greyed out. See [Which game versions work?](../reference/faq.md#which-game-versions-work) |
+| Game version | Tested with **1.26.71.1**. Other versions load, but features whose game data can't be found are greyed out. See [Which game versions work?](../reference/faq.md#which-game-versions-work) |
 | .NET Framework 4.7.2 | The launcher is a WPF app on .NET Framework 4.7.2, which is part of Windows 10 1809 and newer. There's nothing extra to install. |
 | Graphics | Whatever the game runs on. The overlay works on DirectX 12 and DirectX 11; a few effects (frosted blur, screen effects) need DirectX 11. |
 

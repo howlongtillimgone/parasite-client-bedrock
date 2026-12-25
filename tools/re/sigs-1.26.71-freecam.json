@@ -1,0 +1,300 @@
+{
+  "version": "1.26.71.1",
+  "notes": "Freecam signatures for Minecraft.Windows.exe 1.26.71.1 (PE timestamp 0x6B1C57C1). Same format as sigs-1.26.71-render.json: function patterns start at the function's first byte; instruction patterns start at the instruction named by 'rva' (offset 0). Read FINDINGS-5-freecam.md first. The key hook is LevelRendererPlayer::setupRenderCamera (0x5D49800): it is the only place the drawn camera position (LRP+0x654/+0x660/+0x1024) is produced, and it runs twice per frame (once in _renderLevelPrep BEFORE the old getActiveCameraComponent hook point, once in InGamePlayScreen::render). The rva of every entry was resolved in 1.26.71.1; other addresses quoted in these notes and in offset_note are from 1.26.70.3 (see FINDINGS-6-1.26.71.md).",
+  "sigs": {
+    "LevelRendererPlayer::setupRenderCamera": {
+      "kind": "function",
+      "rva": "0x5D6ECB0",
+      "confidence": "high",
+      "pattern": "41 57 41 56 41 54 56 57 53 48 81 EC E8 00 00 00 44 0F 29 9C 24 D0 00 00 00",
+      "offset_note": "Name guessed. void(LevelRendererPlayer* rcx, mce::Camera* rdx = *(ScreenContext+0x18), float a xmm2). Gets the render-camera entity (0x17351C0 with ci = *(rcx+0x1168)), its CameraComponent (type 0x4F6047C7) and builds: rotation-only view (quat cam+0x38 x cam+0x64) into the mce::Camera view-stack top, projection into the +0x80 stack top, then LRP+0x654 = cam+0x48 (camera position), LRP+0x660 = cam+0x48 + (0, CameraLiquidOffsetComponent, 0), LRP+0xF18/0xF58 = view/proj copies, LRP+0x1024 = -(LRP+0x660), LRP+0x1020 = cam+0x54. Callers: 0xE613A6 (_renderLevelPrep), 0xE64136 (InGamePlayScreen::render), 0xE63145C (editor). FREECAM: pre-hook, cam = getActiveCameraComponent(*(void**)(rcx+0x1168)); if cam, write your Vec3 to cam+0x48..+0x50, then call the original. Or post-hook and overwrite LRP+0x654/+0x660/+0x1024 (see FINDINGS-5)."
+    },
+    "SetupRenderCamera.getRenderCamera": {
+      "kind": "instruction",
+      "rva": "0x5D6ED5E",
+      "confidence": "high",
+      "pattern": "E8 ?? ?? ?? ?? 80 7C 24 78 01 0F 85 ?? ?? ?? ?? 48 8B 4C 24 68",
+      "offset_note": "call 0x17351C0(&out, IClientInstance* = *(LRP+0x1168)); out+0x18 = valid flag. Not getActiveCameraComponent: a hook on 0x1735410 never sees this read."
+    },
+    "SetupRenderCamera.readCamPos": {
+      "kind": "instruction",
+      "rva": "0x5D6F10F",
+      "confidence": "high",
+      "pattern": "F3 0F 10 43 50 F2 0F 10 4B 48",
+      "offset_note": "movss xmm0,[rbx+0x50]; movsd xmm1,[rbx+0x48]  (rbx = render camera's CameraComponent). The read that decides where the world is drawn from."
+    },
+    "SetupRenderCamera.writeCamPos654": {
+      "kind": "instruction",
+      "rva": "0x5D6F119",
+      "confidence": "high",
+      "pattern": "F2 0F 11 8E 54 06 00 00",
+      "offset_note": "movsd [rsi+0x654],xmm1 (then movss [rsi+0x65C]; copy to +0x660..+0x668). rsi = LevelRendererPlayer."
+    },
+    "SetupRenderCamera.liquidOffsetLookup": {
+      "kind": "instruction",
+      "rva": "0x5D6F15E",
+      "confidence": "high",
+      "pattern": "41 81 E0 76 14 F9 94 4E 8D 0C C2",
+      "offset_note": "and r8d, 0x94F91476 = MinecraftCamera::CameraLiquidOffsetComponent: its float is added to LRP+0x664 (y of the +0x660 copy) at 0x5D49D72."
+    },
+    "SetupRenderCamera.writeNegCamPos1024": {
+      "kind": "instruction",
+      "rva": "0x5D6F54B",
+      "confidence": "high",
+      "pattern": "F2 0F 10 86 60 06 00 00 0F 57 05 ?? ?? ?? ?? 0F 13 86 24 10 00 00",
+      "offset_note": "movsd xmm0,[rsi+0x660]; xorps sign; movlps [rsi+0x1024],xmm0 (z negated into +0x102C at 0x5D4A0BC). LRP+0x1024 = -(LRP+0x660), read by LevelRenderer::preRenderUpdate (0x5CE2F53) and copied into the prep frame data at 0xE61554."
+    },
+    "RenderLevelPrep.callSetupRenderCamera": {
+      "kind": "instruction",
+      "rva": "0xE86316",
+      "confidence": "high",
+      "pattern": "E8 ?? ?? ?? ?? 90 0F 57 C0 0F 29 85 50 02 00 00 49 8B 86 A0 04 00 00",
+      "offset_note": "call 0x5D49800 in InGamePlayScreen::_renderLevelPrep, return address 0xE613AB. Runs BEFORE the getActiveCameraComponent call at 0xE61901: this is why the old hook moved LRP+0x72C but not the picture."
+    },
+    "InGamePlayScreen.render.callSetupRenderCamera": {
+      "kind": "instruction",
+      "rva": "0xE890A6",
+      "confidence": "high",
+      "pattern": "E8 ?? ?? ?? ?? 90 49 8B 8F 88 04 00 00",
+      "offset_note": "call 0x5D49800 in InGamePlayScreen::render (return address 0xE6413B), right before 0x5D4A120 and _renderLevel 0xE642E0 (which draws the world). Second per-frame rebuild of LRP+0x654/+0x660/+0x1024 from cam+0x48."
+    },
+    "RenderLevelPrep.callGetActiveCamera": {
+      "kind": "instruction",
+      "rva": "0xE86871",
+      "confidence": "high",
+      "pattern": "E8 ?? ?? ?? ?? 90 48 85 C0 74 27 F2 0F 10 40 48",
+      "offset_note": "call getActiveCameraComponent, return 0xE61906; the old hook point. Its +0x48 goes to the frustum/culling origin LRP+0x72C only (via 0x5CE21D0)."
+    },
+    "LRCPreRenderUpdate.callGetActiveCamera": {
+      "kind": "instruction",
+      "rva": "0x5D2428D",
+      "confidence": "high",
+      "pattern": "E8 ?? ?? ?? ?? 48 85 C0 74 51 F3 0F 10 40 48",
+      "offset_note": "call getActiveCameraComponent in LevelRendererCamera::preRenderUpdate, return address 0x5CFEDE2 (runs inside 0x5CE21D0, after 0xE61901)."
+    },
+    "LRCPreRenderUpdate.readCamPos": {
+      "kind": "instruction",
+      "rva": "0x5D24297",
+      "confidence": "high",
+      "pattern": "F3 0F 10 40 48 F3 0F 10 48 4C F3 0F 10 50 50",
+      "offset_note": "Reads cam+0x48/+0x4C/+0x50 and post-multiplies the copied view matrix (LRC+0x740 stack top) by translate(-camPos): LRC keeps a world-space camera copy (then mce::Camera::update 0x481A560 on it)."
+    },
+    "LRCRender.copyCamPosToRenderParams": {
+      "kind": "instruction",
+      "rva": "0x5D28BCC",
+      "confidence": "high",
+      "pattern": "8B 8A 5C 06 00 00 89 48 34",
+      "offset_note": "In LevelRendererCamera::render: params = *(BaseActorRenderContext+0xA8); params+0x2C = LRP+0x654 (camera pos), params+0x20 = LRP+0x660 (camera pos + liquid offset). Entity/actor renderers read these."
+    },
+    "LRCRender.chunkMinusCamPos": {
+      "kind": "instruction",
+      "rva": "0x5D27F9E",
+      "confidence": "high",
+      "pattern": "F3 44 0F 5C 80 5C 06 00 00",
+      "offset_note": "subss xmm8,[rax+0x65C] (then +0x658, +0x654): chunk-origin minus LRP+0x654 in LevelRendererCamera::render - terrain is placed camera-relative from LRP+0x654."
+    },
+    "ClientLevel.readCamPosForChunkCenter": {
+      "kind": "instruction",
+      "rva": "0x3F01C8C",
+      "confidence": "medium",
+      "pattern": "48 8D 48 48 48 83 C0 50",
+      "offset_note": "In 0x3EDC750 (ClientLevel vtable slot 397): render camera's cam+0x48 x/z >> 4 -> chunk coordinates handed to the client chunk source (+0x7D0 -> +0x208). Gameplay-side reader of the same CameraComponent: a value you leave in cam+0x48 can reach it."
+    },
+    "InGamePlayScreen::render": {
+      "kind": "function",
+      "rva": "0xE88E40",
+      "confidence": "high",
+      "pattern": "55 41 57 41 56 41 54 56 57 53 48 81 EC C0 00 00 00 48 8D AC 24 80 00 00 00 48 C7 45 38 FE FF FF FF 4C 89 C3",
+      "offset_note": "Funcsig 'virtual void __cdecl InGamePlayScreen::render(ScreenContext &, const FrameRenderObject &)', vtable 0x10310838 (slot 19). rcx+0x198 = IClientInstance*. Calls setupRenderCamera (0xE64136), 0x5D4A120, then _renderLevel (0xE6417D). Optional scoped override: post-hook to restore cam+0x48."
+    },
+    "InGamePlayScreen::_renderLevelPrep": {
+      "kind": "function",
+      "rva": "0xE86170",
+      "confidence": "high",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 28 06 00 00 48 8D AC 24 80 00 00 00 44 0F 29 8D 90 05 00 00",
+      "offset_note": "Funcsig 'virtual void __cdecl InGamePlayScreen::_renderLevelPrep(ScreenContext &, LevelRenderer &, Actor &)' (FINDINGS-4 calls it GameRenderer::renderLevelPrep). Order inside: setupRenderCamera 0xE613A6 -> frustum 0xE66A00 -> getActiveCameraComponent 0xE61901 -> LevelRenderer::preRenderUpdate 0xE61C4C."
+    },
+    "InGamePlayScreen::prepareFrame": {
+      "kind": "function",
+      "rva": "0xE85BE0",
+      "confidence": "medium",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 58 01 00 00 48 8D AC 24 80 00 00 00 48 C7 85 D0 00 00 00 FE FF FF FF 48 89 D6 48 89 CF 48 8B 81 88 01 00 00",
+      "offset_note": "Name guessed: InGamePlayScreen vtable slot 18 (0x10310830), the slot before render. Only caller of _renderLevelPrep (0xE610A3)."
+    },
+    "InGamePlayScreen::_renderLevel": {
+      "kind": "function",
+      "rva": "0xE89250",
+      "confidence": "high",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 68 01 00 00 48 8D AC 24 80 00 00 00 0F 29 B5 D0 00 00 00 48 C7 85 C8 00 00 00 FE FF FF FF 4D 89 C7 48 89 D7",
+      "offset_note": "Funcsig 'virtual void __cdecl InGamePlayScreen::_renderLevel(ScreenContext &, const FrameRenderObject &)', vtable 0x10310A98. Draws the world through 0x5CE8480 (x2) -> LevelRendererCamera::render; 1st-person objects via 0xE66ED0 (0xE64A76)."
+    },
+    "LevelRenderer::renderLevelCamera": {
+      "kind": "function",
+      "rva": "0x5D0D930",
+      "confidence": "medium",
+      "pattern": "55 41 57 41 56 41 54 56 57 53 48 81 EC E0 01 00 00 48 8D AC 24 80 00 00 00 44 0F 29 9D 50 01 00 00",
+      "offset_note": "Name guessed. Called twice from _renderLevel (0xE64592, 0xE646EC); reads LRP+0x654/+0x660 (0x5CE8513..) and leads to LevelRendererCamera::render."
+    },
+    "Camera::getActiveCameraComponent": {
+      "kind": "function",
+      "rva": "0x175A3A0",
+      "confidence": "high",
+      "pattern": "55 56 57 53 48 83 EC 58 48 8D 6C 24 50 48 C7 45 00 FE FF FF FF 48 8B 01 48 8B 80 68 04 00 00",
+      "offset_note": "CameraComponent* (IClientInstance* rcx): ci->vtbl[0x468/8]() -> camera manager -> 0x1734AB0. The 'active' camera is the entity in registry context var MinecraftCamera::RenderCameraComponent (0x119E772B). Same component 0x5D49800 reads, but 0x5D49800 does not call this function."
+    },
+    "Camera::getRenderCameraEntity": {
+      "kind": "function",
+      "rva": "0x175A150",
+      "confidence": "high",
+      "pattern": "55 56 57 53 48 83 EC 58 48 8D 6C 24 50 48 C7 45 00 FE FF FF FF 49 89 D0 48 89 CE 48 8B 02 48 8B 80 68 04 00 00 48 8D 55 E8 4C 89 C1 FF 15 ?? ?? ?? ?? 48 8B 45 E8 48 85 C0 0F 84 ?? ?? ?? ?? 80 38 00 75 0D 48 8B 05 ?? ?? ?? ?? C7 00 DE C0 AD DE 48 8B 4D F8 48 8B 01 48 8B 40 10 48 8D 55 D8 FF 15 ?? ?? ?? ?? 90 0F 57 C0 48 8B 7D F0 0F 11 45 E8 48 85 FF 74 67 F0 FF 4F 08 75 25 48 8B 07 48 8B 00 48 89 F9 FF 15 ?? ?? ?? ?? F0 FF 4F 0C 75 10 48 8B 07 48 8B 40 08 48 89 F9 FF 15 ?? ?? ?? ?? 48 8B 7D F0 48 C7 45 F8 00 00 00 00 48 85 FF 74 2B F0 FF 4F 08 75 25 48 8B 07 48 8B 00 48 89 F9 FF 15 ?? ?? ?? ?? F0 FF 4F 0C 75 10 48 8B 07 48 8B 40 08 48 89 F9 FF 15 ?? ?? ?? ?? 48 8B 5D D8 48 85 DB 0F 84 ?? ?? ?? ?? 48 8D 7B 30 48 89 F9 BA 2B 77 9E 11",
+      "offset_note": "Name guessed. (out* rcx {registry* +0, ctx* +8, entity u32 +0x10, valid u8 +0x18}, IClientInstance* rdx). Same lookup as 0x1734AB0 (ctx var 0x119E772B) but returns the entity. Callers: setupRenderCamera 0x5D498AE, LevelRenderer::takePicture 0x5CE9B42. Long pattern: the function is a near-duplicate of getActiveCameraComponent; prefer the call-site pattern SetupRenderCamera.getRenderCamera."
+    },
+    "CameraManager::getRenderCameraComponent": {
+      "kind": "function",
+      "rva": "0x1759A40",
+      "confidence": "high",
+      "pattern": "56 48 83 EC 20 48 89 CE 48 83 C1 30 BA 2B 77 9E 11",
+      "offset_note": "(camera registry owner rcx): ctx<0x119E772B RenderCameraComponent> -> entity -> CameraComponent (pool 0x4F6047C7, 0x128-byte elements). Callers: getActiveCameraComponent and ClientLevel 0x3EDC750."
+    },
+    "LevelRendererCamera::preRenderUpdate": {
+      "kind": "function",
+      "rva": "0x5D23BE0",
+      "confidence": "high",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC F8 00 00 00 48 8D AC 24 80 00 00 00 44 0F 29 4D 60 44 0F 29 45 50 0F 29 7D 40 0F 29 75 30 48 C7 45 28 FE FF FF FF 48 89 D3",
+      "offset_note": "Base-class preRenderUpdate (LRC vtables 0x104F2B70 / 0x104F31A0, slot 28), called from LevelRendererPlayer::preRenderUpdate 0x5CE7555. Copies ScreenContext's mce::Camera into LRC+0x740.., bakes translate(-cam+0x48) into that copy (0x5CFEDDD), uses LRP+0x654 for the camera block position / brightness."
+    },
+    "LevelRendererPlayer::preRenderUpdate": {
+      "kind": "function",
+      "rva": "0x5D0C980",
+      "confidence": "high",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC E8 00 00 00 48 8D AC 24 80 00 00 00 48 C7 45 60 FE FF FF FF 4C 89 C3 49 89 D6 48 89 CF 8B 05 ?? ?? ?? ?? 8B 0D ?? ?? ?? ?? 65 48 8B 14 25 58 00 00 00 48 8B 0C CA 3B 81 04 00 00 00 0F 8F ?? ?? ?? ?? 48 8D 0D ?? ?? ?? ?? 48 89 4D E8",
+      "offset_note": "Funcsig anchor; vtable 0x104F33D0. Called from LevelRenderer::preRenderUpdate 0x5CE233B (inside _renderLevelPrep, after 0xE61901). Culls actors against LRP+0x66C frustum with origin LRP+0x72C."
+    },
+    "LevelRenderer::preRenderUpdate": {
+      "kind": "function",
+      "rva": "0x5D07680",
+      "confidence": "high",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 78 04 00 00 48 8D AC 24 80 00 00 00 44 0F 29 BD E0 03 00 00 44 0F 29 B5 D0 03 00 00 44 0F 29 AD C0 03 00 00 44 0F 29 A5 B0 03 00 00 44 0F 29 9D A0 03 00 00 44 0F 29 95 90 03 00 00 44 0F 29 8D 80 03 00 00 44 0F 29 85 70 03 00 00 0F 29 BD 60 03 00 00 0F 29 B5 50 03 00 00 48 C7 85 48 03 00 00 FE FF FF FF 4C 89 85 28 03 00 00",
+      "offset_note": "Same function as 'LevelRenderer::setupFrameCamera' in sigs-1.26.70-render.json. (LevelRenderer* rcx, ScreenContext& rdx, LevelRenderPreRenderUpdateParameters& r8). Writes LRP+0x66C frustum / +0x72C origin from the args built in _renderLevelPrep, calls LRP::preRenderUpdate."
+    },
+    "LevelRendererCamera::render": {
+      "kind": "function",
+      "rva": "0x5D25120",
+      "confidence": "high",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 68 0B 00 00 48 8D AC 24 80 00 00 00 44 0F 29 BD D0 0A 00 00",
+      "offset_note": "(LRC* rcx, BaseActorRenderContext& rdx, ViewRenderObject const& r8, IClientInstance& r9). Draw position = LRP+0x654 (terrain, 0x5D02AEE) and LRP+0x654/+0x660 copied to BaseActorRenderContext+0xA8 params (0x5D0371C). getActiveCameraComponent calls at 0x5D044E2 (reads only +0x58 FOV) and 0x5D09DDE (cam -> 0x173C580 size helper)."
+    },
+    "LevelRendererPlayer::postSetupRenderCamera": {
+      "kind": "function",
+      "rva": "0x5D6F5D0",
+      "confidence": "low",
+      "pattern": "56 48 81 EC 90 00 00 00 44 0F 29 94 24 80 00 00 00",
+      "offset_note": "Name guessed. (LRP* rcx, float a xmm1), called right after setupRenderCamera in InGamePlayScreen::render (0xE64159); reads LRP+0x654. Not needed for freecam."
+    },
+    "Camera::buildAuxViewProjection": {
+      "kind": "function",
+      "rva": "0x1761B30",
+      "confidence": "medium",
+      "pattern": "41 56 56 57 53 48 81 EC 58 01 00 00 44 0F 29 9C 24 40 01 00 00",
+      "offset_note": "Name guessed. (X* rcx = 0x1734C10(ci), CameraComponent* rdx, mat4* r8): rotation-only view from X+0x38 quat into X+0xE4, projection into X+0xA4 using rdx+0x54/+0x58. Only caller 0x5D49DC8. Not the main view matrix (that is built inline in 0x5D49800)."
+    },
+    "mce::Camera::update": {
+      "kind": "function",
+      "rva": "0x483FA10",
+      "confidence": "medium",
+      "pattern": "55 56 57 48 81 EC 70 01 00 00 48 8D AC 24 80 00 00 00 44 0F 29 8D E0 00 00 00",
+      "offset_note": "Name guessed. Derives inverse view, axes and position (+0xC0..+0x12C) from the view-stack top. With the rotation-only view the derived position is ~0 (camera-relative); for the LRC+0x740 copy it is the world position."
+    },
+    "ClientLevel::cameraTick": {
+      "kind": "function",
+      "rva": "0x3F03650",
+      "confidence": "high",
+      "pattern": "55 56 57 48 81 EC C0 00 00 00 48 8D AC 24 80 00 00 00 48 C7 45 38 FE FF FF FF 48 89 CE 8B 05 ?? ?? ?? ?? 8B 0D ?? ?? ?? ?? 65 48 8B 14 25 58 00 00 00 48 8B 0C CA 3B 81 04 00 00 00 0F 8F ?? ?? ?? ?? 48 8D 0D ?? ?? ?? ?? 48 89 4D 18 C6 45 20 00 48 8D 7D 28 48 C7 45 30 00 00 00 00 C6 45 E8 00 4C 8D 45 B0 48 89 FA E8 ?? ?? ?? ?? 88 45 20 48 8B 86 38 03 00 00",
+      "offset_note": "Funcsig 'void __cdecl ClientLevel::cameraTick(void)', label 'Multiplayer level - tick camera systems'. Ticks the camera ECS (CameraAttach, bob, ... write cam+0x48). Called from 0x794DA6C (vtable 0x105B31B0 slot 10, client update). Use it at runtime to see whether a camera tick falls between _renderLevelPrep and InGamePlayScreen::render."
+    },
+    "ClientLevel::updateCameraChunkCenter": {
+      "kind": "function",
+      "rva": "0x3F01C00",
+      "confidence": "medium",
+      "pattern": "55 41 56 56 57 53 48 83 EC 70 48 8D 6C 24 70 0F 29 7D F0 0F 29 75 E0 48 C7 45 D8 FE FF FF FF 48 89 CE 48 8B 01",
+      "offset_note": "Name guessed. ClientLevel vtable 0x1045B040 slot 397. Reads the render camera's cam+0x48 (x,z) via 0x1734AB0 and gives chunk coords to the client chunk source."
+    },
+    "LevelRendererCamera::setCameraPositions": {
+      "kind": "function",
+      "rva": "0x5D599A0",
+      "confidence": "medium",
+      "pattern": "56 57 48 83 EC 28 48 89 D6 48 89 CF E8 ?? ?? ?? ?? F3 0F 10 46 10",
+      "offset_note": "Name guessed. LRP vtable slot 16 (0x104F3370): (this, setup* rdx) LRP+0x654 = setup+8, LRP+0x660 = setup+0x14. Generic setter; not on the player's per-frame path."
+    },
+    "LevelRendererShadowCamera::moveRenderingArea": {
+      "kind": "function",
+      "rva": "0x5D757D0",
+      "confidence": "low",
+      "pattern": "55 41 57 41 56 56 57 53 48 81 EC A8 01 00 00 48 8D AC 24 80 00 00 00 44 0F 29 8D 10 01 00 00",
+      "offset_note": "Name guessed (vtable 0x104F3600, label 'moveRenderingArea task'). Writes +0x654/+0x660 of its own LevelRendererCamera (shadow/other camera), not the player's."
+    },
+    "GameRenderer::renderCurrentFrame": {
+      "kind": "function",
+      "rva": "0x5CC16E0",
+      "confidence": "high",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 B8 78 35 00 00",
+      "offset_note": "Funcsig anchors 'GameRenderer::renderCurrentFrame(float)', '_prepareFrame', '_extractFrame' all resolve here (inlined). Called from MinecraftGame::updateGraphics 0x11EE53D."
+    },
+    "Camera::projectedSizeHelper": {
+      "kind": "function",
+      "rva": "0x1761510",
+      "confidence": "low",
+      "pattern": "41 57 41 56 41 54 56 57 53 48 81 EC D8 01 00 00 44 0F 29 BC 24 C0 01 00 00",
+      "offset_note": "(CameraComponent* rcx, Vec3* rdx, ? r8, float xmm3) -> float; uses quat +0x38. Called from LevelRendererCamera::render 0x5D09E30 and editor gizmo code. Not position-critical."
+    },
+    "InGamePlayScreen::renderFullscreenEffects": {
+      "kind": "function",
+      "rva": "0xE8BE40",
+      "confidence": "medium",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 18 01 00 00 48 8D AC 24 80 00 00 00 48 C7 85 90 00 00 00 FE FF FF FF 4D 89 C6 48 89 D6",
+      "offset_note": "Name guessed: InGamePlayScreen vtable slot 101 (0x10310AC8), called from _renderLevel 0xE64A76. getActiveCameraComponent at 0xE675FD -> passed to 0x5C94EB0 ('Fullscreen Effect Mesh')."
+    },
+    "LevelRenderer::takePicture": {
+      "kind": "function",
+      "rva": "0x5D0EE90",
+      "confidence": "high",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 48 05 00 00 48 8D AC 24 80 00 00 00 0F 29 B5 B0 04 00 00 48 C7 85 A8 04 00 00 FE FF FF FF 4C 89 CF",
+      "offset_note": "String 'virtual LevelRenderer::takePicture', vtable 0x104F29E8. Calls 0x17351C0 (render camera). Not in the per-frame path."
+    },
+    "Editor.cameraUser1": {
+      "kind": "function",
+      "rva": "0x5DC5580",
+      "confidence": "medium",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 98 03 00 00 48 8D AC 24 80 00 00 00 44 0F 29 85 00 03 00 00 0F 29 BD F0 02 00 00 0F 29 B5 E0 02 00 00 48 C7 85 D8 02 00 00 FE FF FF FF 48 89 CE",
+      "offset_note": "Editor-only ('Failed to get editor client rendering context'); getActiveCameraComponent at 0x5DA2692."
+    },
+    "Editor.cameraUser2": {
+      "kind": "function",
+      "rva": "0x5DD8920",
+      "confidence": "medium",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC B8 02 00 00 48 8D AC 24 80 00 00 00 0F 29 B5 20 02 00 00 48 C7 85 18 02 00 00 FE FF FF FF 48 89 D6 48 89 CF 48 8B 59 18",
+      "offset_note": "Editor-only ('Failed to get player service'), vtable 0x104F5C38; getActiveCameraComponent at 0x5DB4289."
+    },
+    "Editor.cameraUser3": {
+      "kind": "function",
+      "rva": "0xF18B8D0",
+      "confidence": "medium",
+      "pattern": "55 41 57 41 56 41 54 56 57 53 48 81 EC 90 01 00 00 48 8D AC 24 80 00 00 00 48 C7 85 08 01 00 00 FE FF FF FF 44 39 C2",
+      "offset_note": "Editor UiControllerService; getActiveCameraComponent at 0xF165BB7."
+    },
+    "Unknown.cameraUser4": {
+      "kind": "function",
+      "rva": "0xE57FF20",
+      "confidence": "low",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 98 02 00 00 48 8D AC 24 80 00 00 00 44 0F 29 AD 00 02 00 00",
+      "offset_note": "Vtable 0x107604A0 slot 2; getActiveCameraComponent at 0xE55A062 with ci = *(x+0xDB0), reads cam+0x48 at 0xE55A2F0. Not identified (likely editor/tool)."
+    },
+    "Unknown.cameraUser5": {
+      "kind": "function",
+      "rva": "0xE651DA0",
+      "confidence": "low",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 08 05 00 00 48 8D AC 24 80 00 00 00 44 0F 29 BD 70 04 00 00",
+      "offset_note": "Vtable 0x107639B0 slot 34 (next to the editor 'Volume-Highlight-Overlay' renderer 0xE6306E0); getActiveCameraComponent at 0xE62BDBA, cam used with 0x173C580 (gizmo sizing). Likely editor."
+    }
+  }
+}

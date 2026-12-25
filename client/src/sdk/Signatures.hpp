@@ -3,7 +3,7 @@
 #include <string>
 #include <vector>
 
-// Byte-pattern signatures for game functions. Built-in patterns are for 1.26.70.3 (tools/re/sigs-1.26.70.json);
+// Byte-pattern signatures for game functions. Built-in patterns are for 1.26.71.1 (tools/re/sigs-1.26.71.json);
 // data\sigs\<game version>.json can replace the pattern of a signature that is already built in (not its offset)
 // without rebuilding the client; new names in it are ignored.
 namespace pc::sdk::sigs {

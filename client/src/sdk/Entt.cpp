@@ -1,7 +1,7 @@
 #include "pch.hpp"
 #include "sdk/Entt.hpp"
 
-// Layout (1.26.70.3, see tools/re/FINDINGS.md):
+// Layout (1.26.70.3 and 1.26.71.1, see tools/re/FINDINGS.md):
 //   registry +0x48/+0x50  bucket vector (size_t, power of two)
 //   registry +0x68/+0x70  node vector, node = { u64 next; u32 key; ...; void* pool @+0x10 }  (0x20 bytes)
 //   pool +0x08/+0x10      sparse pages (u32*, 2048 per page)

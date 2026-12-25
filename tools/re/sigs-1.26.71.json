@@ -1,0 +1,352 @@
+{
+  "version": "1.26.71.1",
+  "notes": "RVAs are for Minecraft.Windows.exe 1.26.71.1 (PE timestamp 0x6B1C57C1). entt_assure entries are resolved by scanning for `BA <fnv1a32(type)> E8 <rel32>` and taking the call target (all call sites agree). Function patterns start at the function's first byte. See FINDINGS.md before hooking anything. The rva of every entry was resolved in 1.26.71.1; other addresses quoted in these notes and in offset_note are from 1.26.70.3 (see FINDINGS-6-1.26.71.md).",
+  "sigs": {
+    "assure.LocalPlayerComponent": {
+      "kind": "entt_assure",
+      "type": "LocalPlayerComponent",
+      "rva": "0xC8D670",
+      "confidence": "high",
+      "offset_note": "pool* assure<T>(entt::basic_registry* this /*rcx*/, uint32 id /*edx*/); called on the client registry"
+    },
+    "assure.ServerPlayerComponent": {
+      "kind": "entt_assure",
+      "type": "ServerPlayerComponent",
+      "rva": "0x20B54D0",
+      "confidence": "high",
+      "offset_note": "empty tag component; pool size = server players in this registry"
+    },
+    "assure.RemotePlayerComponent": {
+      "kind": "entt_assure",
+      "type": "RemotePlayerComponent",
+      "rva": "0x7ABB0F0",
+      "confidence": "high"
+    },
+    "assure.PlayerComponent": {
+      "kind": "entt_assure",
+      "type": "PlayerComponent",
+      "rva": "0xC8BF60",
+      "confidence": "high"
+    },
+    "assure.StateVectorComponent": {
+      "kind": "entt_assure",
+      "type": "StateVectorComponent",
+      "rva": "0xC8B8C0",
+      "confidence": "high",
+      "offset_note": "240 call sites, runs every tick on client and server registries: best hook for registry discovery"
+    },
+    "assure.ActorOwnerComponent": {
+      "kind": "entt_assure",
+      "type": "ActorOwnerComponent",
+      "rva": "0xC8B440",
+      "confidence": "high",
+      "offset_note": "element 8 bytes = Actor* (unique_ptr<Actor>)"
+    },
+    "assure.AbilitiesComponent": {
+      "kind": "entt_assure",
+      "type": "AbilitiesComponent",
+      "rva": "0x1435360",
+      "confidence": "high",
+      "offset_note": "element ~1464 bytes (layered abilities), layout not mapped"
+    },
+    "assure.FallDistanceComponent": {
+      "kind": "entt_assure",
+      "type": "FallDistanceComponent",
+      "rva": "0x1C21250",
+      "confidence": "high",
+      "offset_note": "element size not confirmed (expect float at +0)"
+    },
+    "assure.MoveInputComponent": {
+      "kind": "entt_assure",
+      "type": "MoveInputComponent",
+      "rva": "0xF09170",
+      "confidence": "high"
+    },
+    "assure.ActorRotationComponent": {
+      "kind": "entt_assure",
+      "type": "ActorRotationComponent",
+      "rva": "0x1329010",
+      "confidence": "high",
+      "offset_note": "element likely 16 bytes"
+    },
+    "assure.AABBShapeComponent": {
+      "kind": "entt_assure",
+      "type": "AABBShapeComponent",
+      "rva": "0xC8DD60",
+      "confidence": "high",
+      "offset_note": "element likely 32 bytes (AABB min/max + width/height)"
+    },
+    "assure.OnGroundFlagComponent": {
+      "kind": "entt_assure",
+      "type": "OnGroundFlagComponent",
+      "rva": "0x13A0A20",
+      "confidence": "high",
+      "offset_note": "empty tag"
+    },
+    "assure.MaxAutoStepComponent": {
+      "kind": "entt_assure",
+      "type": "MaxAutoStepComponent",
+      "rva": "0x1C21530",
+      "confidence": "high"
+    },
+    "assure.ActorGameTypeComponent": {
+      "kind": "entt_assure",
+      "type": "ActorGameTypeComponent",
+      "rva": "0x132B6C0",
+      "confidence": "high",
+      "offset_note": "element likely 4 bytes (GameType)"
+    },
+    "ServerLevel::_subTick": {
+      "kind": "function",
+      "rva": "0x20842A0",
+      "confidence": "high",
+      "pattern": "55 41 57 41 56 56 57 53 48 81 EC F8 00 00 00 48 8D AC 24 80 00 00 00 48 C7 45 70 FE FF FF FF 48 89 CF 8B 05",
+      "offset_note": "virtual, only in the ServerLevel vtable (slot 0x10381760). this=ServerLevel*. Runs only while a server level ticks in this process (local world)."
+    },
+    "ServerInstance::_update": {
+      "kind": "function",
+      "rva": "0x20A9770",
+      "confidence": "medium",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 58 01 00 00 48 8D AC 24 80 00 00 00 66 0F 29 BD C0 00 00 00 0F 29 B5 B0 00 00 00",
+      "offset_note": "found via its assert descriptor; not virtual, no direct callers (called through a lambda/std::function)"
+    },
+    "Player::tickWorld": {
+      "kind": "function",
+      "rva": "0x33B70C0",
+      "confidence": "high",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 28 02 00 00 48 8D AC 24 80 00 00 00 44 0F 29 95 90 01 00 00",
+      "offset_note": "virtual index 179 in three Player-family vtables; also called (base call) from 0x35A7B80 and 0x2071D70. this=Player*, [this+0x10]=entt registry*, [this+0x18]=EntityId."
+    },
+    "PlayerSubclass::tickWorld": {
+      "kind": "function",
+      "rva": "0x35CD040",
+      "confidence": "low",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC C8 00 00 00 48 8D AC 24 80 00 00 00 66 44 0F 7F 45 30 66 0F 7F 7D 20 66 0F 7F 75 10 48 C7 45 08 FE FF FF FF 48 89 CE",
+      "offset_note": "override at index 179 of vtable 0x10428D40 that calls Player::tickWorld; which subclass (LocalPlayer?) is unconfirmed"
+    },
+    "Level::tick": {
+      "kind": "function",
+      "rva": "0x2B3F4C0",
+      "confidence": "high",
+      "pattern": "55 56 57 53 48 81 EC B8 00 00 00 48 8D AC 24 80 00 00 00 48 C7 45 30 FE FF FF FF 48 89 CF 8B 05",
+      "offset_note": "virtual, in 3 Level-family vtables (client and server levels)"
+    },
+    "ClientLevel::cameraTick": {
+      "kind": "function",
+      "rva": "0x3F03650",
+      "confidence": "medium",
+      "pattern": "55 56 57 48 81 EC C0 00 00 00 48 8D AC 24 80 00 00 00 48 C7 45 38 FE FF FF FF 48 89 CE 8B 05 ?? ?? ?? ?? 8B 0D ?? ?? ?? ?? 65 48 8B 14 25 58 00 00 00 48 8B 0C CA 3B 81 04 00 00 00 0F 8F ?? ?? ?? ?? 48 8D 0D ?? ?? ?? ?? 48 89 4D 18 C6 45 20 00 48 8D 7D 28 48 C7 45 30 00 00 00 00 C6 45 E8 00 4C 8D 45 B0 48 89 FA E8 ?? ?? ?? ?? 88 45 20 48 8B 86 38 03 00 00",
+      "offset_note": "client-only per-tick; one caller (0x794D360)"
+    },
+    "MinecraftGame::onTick": {
+      "kind": "function",
+      "rva": "0x1210E20",
+      "confidence": "medium",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 38 01 00 00 48 8D AC 24 80 00 00 00 48 C7 85 B0 00 00 00 FE FF FF FF 48 89 CE 8B 05",
+      "offset_note": "client game tick on the client thread; candidate place to run feature ticks"
+    },
+    "MinecraftGame::update": {
+      "kind": "function",
+      "rva": "0x1205C30",
+      "confidence": "high",
+      "pattern": "55 41 56 56 57 53 48 81 EC C0 00 00 00 48 8D AC 24 80 00 00 00 48 C7 45 38 FE FF FF FF 48 89 CF 8B 05",
+      "offset_note": "virtual (MinecraftGame vtable slot 0x1031EDA0), every frame on the client main thread"
+    },
+    "MinecraftGame::joinMultiplayerWithAddress": {
+      "kind": "function",
+      "rva": "0x123BAF0",
+      "confidence": "high",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 B8 48 10 00 00 E8 ?? ?? ?? ?? 48 29 C4 48 8D AC 24 80 00 00 00 0F 29 B5 B0 0F 00 00 48 C7 85 A8 0F 00 00 FE FF FF FF 4C 89 CB",
+      "offset_note": "virtual (slot 0x1031EEC8). Joining a server by address (server list / featured / direct connect)."
+    },
+    "MinecraftGame::_joinMultiplayerAfterTransportLayerDetermined": {
+      "kind": "function",
+      "rva": "0x123D5A0",
+      "confidence": "medium",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC B8 0D 00 00 48 8D AC 24 80 00 00 00 0F 29 BD 20 0D 00 00 0F 29 B5 10 0D 00 00 48 C7 85 08 0D 00 00 FE FF FF FF 4C 89 8D F8 0C 00 00",
+      "offset_note": "references its own funcsig string; pattern differs from _joinMultiplayerGame only near the end (fragile)"
+    },
+    "MinecraftGame::_joinMultiplayerGame": {
+      "kind": "function",
+      "rva": "0x1239160",
+      "confidence": "medium",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC B8 0D 00 00 48 8D AC 24 80 00 00 00 0F 29 BD 20 0D 00 00 0F 29 B5 10 0D 00 00 48 C7 85 08 0D 00 00 FE FF FF FF 4C 89 8D F0 0C 00 00",
+      "offset_note": "joins via MultiplayerGameInfo (friends / Realms path); fragile pattern"
+    },
+    "MinecraftGame::completeServerStartup": {
+      "kind": "function",
+      "rva": "0x1225380",
+      "confidence": "high",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 08 04 00 00 48 8D AC 24 80 00 00 00 0F 29 B5 70 03 00 00 48 C7 85 68 03 00 00 FE FF FF FF 4C 89 C6 48 89 95 80 02 00 00",
+      "offset_note": "virtual (slot 0x1031F9F0). The local in-process server finished starting."
+    },
+    "ClientInstance::requestLeaveGame": {
+      "kind": "function",
+      "rva": "0x796F160",
+      "confidence": "high",
+      "pattern": "55 41 56 56 57 53 48 81 EC 00 01 00 00 48 8D AC 24 80 00 00 00 48 C7 45 78 FE FF FF FF 44 89 C3 89 D6",
+      "offset_note": "virtual (ClientInstance vtable slot 0x105B31E0). this=ClientInstance*."
+    },
+    "ClientInstance::setupClientGame": {
+      "kind": "function",
+      "rva": "0x7978C30",
+      "confidence": "high",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC D8 01 00 00 48 8D AC 24 80 00 00 00 0F 29 B5 40 01 00 00 48 C7 85 38 01 00 00 FE FF FF FF 4C 89 C7 48 89 D6 48 89 CB",
+      "offset_note": "virtual (slot 0x105B3F20). Called when the client starts entering a world."
+    },
+    "ServerInstance::initializeServer": {
+      "kind": "function",
+      "rva": "0x206E870",
+      "confidence": "medium",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 B8 28 18 00 00 E8 ?? ?? ?? ?? 48 29 C4 48 8D AC 24 80 00 00 00 0F 29 B5 90 17 00 00",
+      "offset_note": "references the profiler label 'ServerInstance::initializeServer'; one caller"
+    },
+    "assure.ActorTypeComponent": {
+      "kind": "entt_assure",
+      "type": "ActorTypeComponent",
+      "rva": "0x1C207F0",
+      "confidence": "high",
+      "offset_note": "element 4 bytes: ActorType (Player=0x13F, ItemEntity=0x40, Monster flag 0xB00)"
+    },
+    "assure.ActorDefinitionIdentifierComponent": {
+      "kind": "entt_assure",
+      "type": "ActorDefinitionIdentifierComponent",
+      "rva": "0x19A26B0",
+      "confidence": "high",
+      "offset_note": "element 184 bytes (medium); strings inside, see FINDINGS-2"
+    },
+    "assure.RenderPositionComponent": {
+      "kind": "entt_assure",
+      "type": "RenderPositionComponent",
+      "rva": "0x33D8EB0",
+      "confidence": "high",
+      "offset_note": "element 12 bytes (Vec3, interpolated render position) - medium"
+    },
+    "assure.BlockSourceComponent": {
+      "kind": "entt_assure",
+      "type": "BlockSourceComponent",
+      "rva": "0x33C9320",
+      "confidence": "high",
+      "offset_note": "element 16 bytes = std::weak_ptr<BlockSource> (ptr @0, ctrl @8)"
+    },
+    "assure.ActorEquipmentComponent": {
+      "kind": "entt_assure",
+      "type": "ActorEquipmentComponent",
+      "rva": "0x33D68F0",
+      "confidence": "high",
+      "offset_note": "element 16 bytes (two container pointers) - medium"
+    },
+    "assure.MonsterFlagComponent": {
+      "kind": "entt_assure",
+      "type": "MonsterFlagComponent",
+      "rva": "0xB31E10",
+      "confidence": "high",
+      "offset_note": "empty tag"
+    },
+    "assure.MobFlagComponent": {
+      "kind": "entt_assure",
+      "type": "MobFlagComponent",
+      "rva": "0x139B950",
+      "confidence": "high",
+      "offset_note": "empty tag"
+    },
+    "assure.ItemActorFlagComponent": {
+      "kind": "entt_assure",
+      "type": "ItemActorFlagComponent",
+      "rva": "0xCAA0F0",
+      "confidence": "high",
+      "offset_note": "empty tag"
+    },
+    "assure.IsDeadFlagComponent": {
+      "kind": "entt_assure",
+      "type": "IsDeadFlagComponent",
+      "rva": "0x1C26A40",
+      "confidence": "high",
+      "offset_note": "empty tag"
+    },
+    "assure.HitResultComponent": {
+      "kind": "entt_assure",
+      "type": "HitResultComponent",
+      "rva": "0x35F8380",
+      "confidence": "high",
+      "offset_note": "size unknown"
+    },
+    "assure.AttributesComponent": {
+      "kind": "entt_assure",
+      "type": "AttributesComponent",
+      "rva": "0x13BD410",
+      "confidence": "high",
+      "offset_note": "element ~80 bytes (medium)"
+    },
+    "GameMode::GameMode": {
+      "kind": "function",
+      "rva": "0x3A99780",
+      "confidence": "high",
+      "pattern": "55 41 56 56 57 53 48 83 EC 50 48 8D 6C 24 50 48 C7 45 F8 FE FF FF FF 4C 89 CB 48 89 D6",
+      "offset_note": "ctor; +0x20 is `lea rax,[rip+vtbl]` -> GameMode vtable 0x10447940. Player+0xAE0 = unique_ptr<GameMode>."
+    },
+    "GameMode::startDestroyBlock": {
+      "kind": "function",
+      "rva": "0x3A9ADE0",
+      "confidence": "high",
+      "pattern": "41 57 41 56 41 55 41 54 56 57 55 53 48 83 EC 78 4C 89 CB 44 89 C5",
+      "offset_note": "vtable slot 1: (GameMode*, BlockPos const&, uchar face, bool& out)"
+    },
+    "GameMode::destroyBlock": {
+      "kind": "function",
+      "rva": "0x3A9B670",
+      "confidence": "high",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 83 EC 78 48 8D 6C 24 70 48 C7 45 00 FE FF FF FF 44 89 C3 48 89 D7 48 89 CE 48 8B 49 08",
+      "offset_note": "vtable slot 2: (GameMode*, BlockPos const&, uchar face) -> bool"
+    },
+    "GameMode::continueDestroyBlock": {
+      "kind": "function",
+      "rva": "0x3A9BA90",
+      "confidence": "high",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC D8 00 00 00 48 8D AC 24 80 00 00 00 0F 29 7D 40 0F 29 75 30 48 C7 45 28 FE FF FF FF 4D 89 CF",
+      "offset_note": "vtable slot 3: (GameMode*, BlockPos const&, uchar face, Vec3 const& playerPos, bool& out). Destroy progress float at GameMode+0x24."
+    },
+    "GameMode::buildBlock": {
+      "kind": "function",
+      "rva": "0x3A9C620",
+      "confidence": "medium",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 18 01 00 00 48 8D AC 24 80 00 00 00 48 C7 85 90 00 00 00 FE FF FF FF 44 89 CB 45 89 C4",
+      "offset_note": "vtable slot 6: (GameMode*, BlockPos const&, uchar face, bool) -> bool"
+    },
+    "GameMode::getPickRange": {
+      "kind": "function",
+      "rva": "0x3A9FED0",
+      "confidence": "high",
+      "pattern": "56 57 48 83 EC 28 8B 02 83 F8 01",
+      "offset_note": "vtable slot 10: float (GameMode*, InputMode const&, bool). Mouse=5.7, touch/pad=5.6, creative=12.0, else 6.7"
+    },
+    "GameMode::_attackOrInteract": {
+      "kind": "function",
+      "rva": "0x3A9A7B0",
+      "confidence": "medium",
+      "pattern": "55 41 57 41 56 41 54 56 57 53 48 81 EC F0 01 00 00 48 8D AC 24 80 00 00 00 48 C7 85 68 01 00 00 FE FF FF FF 4C 89 CB",
+      "offset_note": "helper behind vtable slot 15 (attack thunk: mov r9,r8; mov r8b,1; jmp here). Args (GameMode*, Actor& target, bool isAttack, ?)"
+    },
+    "GameMode::slot14": {
+      "kind": "function",
+      "rva": "0x3A99AA0",
+      "confidence": "medium",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 78 06 00 00 48 8D AC 24 80 00 00 00 48 C7 85 F0 05 00 00 FE FF FF FF 44 89 CB",
+      "offset_note": "vtable slot 14, builds an ItemUseOnEntity transaction (type 3); probably interact(Actor&, Vec3 const&, ...)"
+    },
+    "LevelRendererPlayer::preRenderUpdate": {
+      "kind": "function",
+      "rva": "0x5D0C980",
+      "confidence": "high",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC E8 00 00 00 48 8D AC 24 80 00 00 00 48 C7 45 60 FE FF FF FF 4C 89 C3 49 89 D6 48 89 CF 8B 05 ?? ?? ?? ?? 8B 0D ?? ?? ?? ?? 65 48 8B 14 25 58 00 00 00 48 8B 0C CA 3B 81 04 00 00 00 0F 8F ?? ?? ?? ?? 48 8D 0D ?? ?? ?? ?? 48 89 4D E8",
+      "offset_note": "virtual (vtable 0x104F32F0 slot 28), every frame; this=LevelRendererPlayer*. Camera origin Vec3 at +0x72C, frustum (6 x vec4 planes, camera-relative) at +0x66C."
+    },
+    "Frustum::isVisible": {
+      "kind": "function",
+      "rva": "0xBC2A50",
+      "confidence": "medium",
+      "pattern": "48 83 EC 28 0F 29 7C 24 10 0F 29 34 24 F3 0F 10 02",
+      "offset_note": "(Frustum*, Vec3 const& min, Vec3 const& max) -> bool; planes are vec4 at +0x00..+0x5C, inside = dot+d >= 0"
+    }
+  }
+}

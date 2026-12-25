@@ -3,7 +3,7 @@
 
 #include <vector>
 
-// What the game draws (tools/re/FINDINGS-4-render.md, 1.26.70.3). All visual and client side only:
+// What the game draws (tools/re/FINDINGS-4-render.md, 1.26.70.3 and 1.26.71.1). All visual and client side only:
 // freecam's camera position, the block outline, the hurt colour, the hand / held item (view model), dropped items
 // (item physics), how fast your arm swings, particles, and switching sky / weather / particles / entities / hand off.
 //

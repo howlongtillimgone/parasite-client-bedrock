@@ -1,8 +1,11 @@
-// Tests for the mode gate's pure logic (client/src/gate/GateLogic.hpp). Runs without the game.
+// Tests for the mode gate's pure logic (client/src/gate/GateLogic.hpp) and the decisions some features make
+// (client/src/modules/FeatureLogic.hpp). Runs without the game.
 #include "gate/GateLogic.hpp"
 #include "gate/ServerRulesLogic.hpp"
+#include "modules/FeatureLogic.hpp"
 
 #include <cstdio>
+#include <map>
 #include <string>
 
 using namespace pc::gate;
@@ -171,6 +174,80 @@ static void testServerRules() {
     CHECK(allows(Mode::SinglePlayer, Scope::Restricted, judge(rules, hive, "view.freelook").rule));   // own world: rules don't apply
 }
 
+static void testFeatureLogic() {
+    using namespace pc::logic;
+    // Session Stats: walking counts, teleports and gaps don't.
+    Odometer o;
+    o.add(0, 64, 0, 0); CHECK(o.total == 0);
+    o.add(3, 64, 4, 1.0); CHECK(std::abs(o.total - 5) < 1e-3);
+    o.add(1000, 64, 4, 0.05); CHECK(std::abs(o.total - 5) < 1e-3);
+    o.add(1001, 64, 4, 0.05); CHECK(std::abs(o.total - 6) < 1e-3);
+    o.lift(); o.add(1003, 64, 4, 0.05); CHECK(std::abs(o.total - 6) < 1e-3);
+
+    // Portal Calculator, with negative coordinates rounded down like the game's block positions.
+    CHECK(otherPortal(0, 100.5f, -100.5f).x == 12 && otherPortal(0, 100.5f, -100.5f).z == -13);
+    CHECK(otherPortal(0, -0.5f, 7.9f).x == -1 && otherPortal(0, -0.5f, 7.9f).z == 0);
+    CHECK(otherPortal(1, 12.3f, -12.3f).x == 96 && otherPortal(1, 12.3f, -12.3f).z == -104);
+    CHECK(!otherPortal(2, 1, 1).ok && !otherPortal(-1, 1, 1).ok);
+
+    // Low Item Warning
+    using Ev = LowStock::Event;
+    std::map<std::string, int> bag{ { "stone", 10 }, { "bread", 1 } };
+    const auto total = [&](const std::string& n) { const auto it = bag.find(n); return it == bag.end() ? 0 : it->second; };
+    LowStock w;
+    CHECK(w.update("stone", 8, total) == Ev::None);
+    bag["stone"] = 9; CHECK(w.update("stone", 8, total) == Ev::None);
+    bag["stone"] = 8; CHECK(w.update("stone", 8, total) == Ev::Low && w.about == "stone");
+    CHECK(w.update("stone", 8, total) == Ev::None);                       // says it once per item used
+    bag["stone"] = 20; CHECK(w.update("stone", 8, total) == Ev::None);    // picked some up
+    CHECK(w.update("bread", 8, total) == Ev::None);                       // switching to a small stack isn't running out
+    CHECK(w.update("stone", 8, total) == Ev::None);                       // nor is switching away from it
+    CHECK(w.update("bread", 8, total) == Ev::None);
+    bag["bread"] = 0; CHECK(w.update("", 8, total) == Ev::Out && w.about == "bread");
+    CHECK(w.update("", 8, total) == Ev::None);
+    bag["stone"] = 64; w.update("stone", 8, total);
+    bag["stone"] = 0; CHECK(w.update("", 8, total) == Ev::None);          // a whole stack gone at once: thrown or stored
+
+    // Hotbar Refill
+    CHECK(usedUp(1, true, 65, 64));
+    CHECK(!usedUp(1, false, 65, 64));      // something is still there
+    CHECK(!usedUp(1, true, 65, 65));       // moved to another slot
+    CHECK(!usedUp(64, true, 128, 64));     // a whole stack thrown away
+    CHECK(!usedUp(0, true, 0, 0));
+    struct Slot { std::string name; int count = 0, aux = 0, maxDamage = 0; bool empty() const { return count <= 0; } };
+    Slot s[36];
+    const Slot stone{ "stone", 1, 0, 0 }, healing{ "potion", 1, 21, 0 }, pick{ "pickaxe", 1, 0, 250 };
+    CHECK(refillSource(s, stone) == -1);
+    s[3] = { "stone", 64, 0, 0 }; CHECK(refillSource(s, stone) == -1);    // the hotbar is never a source
+    s[20] = { "stone", 12, 0, 0 }; CHECK(refillSource(s, stone) == 20);
+    s[9] = { "potion", 1, 5, 0 }; CHECK(refillSource(s, healing) == -1);  // another kind of potion
+    s[35] = { "potion", 1, 21, 0 }; CHECK(refillSource(s, healing) == 35);
+    s[10] = { "pickaxe", 1, 7, 250 }; CHECK(refillSource(s, pick) == 10);
+
+    // Safe Walk: a platform from x = 0 to 10, z = 0 to 10; everything around it is a drop.
+    const auto open = [](float x, float z) { return x < 0 || x >= 10 || z < 0 || z >= 10; };
+    CHECK(edges(open, 5, 5, 0.28f, 0) == 0);                               // in the middle, running
+    CHECK(!holdAtEdge(edges(open, 9.7f, 5, 0, 0), 0, 0));                  // standing near the edge
+    CHECK(holdAtEdge(edges(open, 9.7f, 5, 0, 0), 1, 0));                   // ...and walking at it
+    CHECK(!holdAtEdge(edges(open, 9.7f, 5, 0, 0), -1, 0));                 // ...or away from it
+    CHECK(!holdAtEdge(edges(open, 9.7f, 5, 0, 0.28f), 0, 1));              // ...or along it
+    CHECK(holdAtEdge(edges(open, 9.3f, 5, 0.28f, 0), 1, 0));               // running at it, three ticks early
+    CHECK(holdAtEdge(edges(open, 10.1f, 5, 0, 0), 0, 0));                  // past the edge: held even with no key down
+    for (int i = 0; i < 8; ++i) CHECK(dirIndex(dirX(i), dirZ(i)) == i);
+    // Walking straight at the edge from every spot and heading: held before the middle is 0.3 past it (where you'd fall).
+    for (int a = 0; a < 360; a += 5)
+        for (float v : { 0.1f, 0.22f, 0.28f, 0.36f }) {
+            const float dx = std::cos(a * 0.01745329f), dz = std::sin(a * 0.01745329f);
+            float x = 5, z = 5;
+            bool held = false;
+            for (int t = 0; t < 200 && !open(x, z); ++t) {
+                held = holdAtEdge(edges(open, x, z, dx * v, dz * v), dx, dz);
+                x += dx * v; z += dz * v;
+            }
+            CHECK(held);
+        }
+}
+
 int main() {
     testEvaluate();
     testServerRules();
@@ -178,6 +255,7 @@ int main() {
     testStabilizer();
     testWorldChange();
     testNames();
+    testFeatureLogic();
     std::printf("GateTests: %d passed, %d failed\n", g_passed, g_failed);
     return g_failed ? 1 : 0;
 }

@@ -20,7 +20,7 @@ namespace Parasite.Launcher.Core
     /// <summary>Finds Minecraft for Windows (GDK), its version, and whether the client is loaded.</summary>
     public static class Game
     {
-        public const string TestedVersion = "1.26.70.3";
+        public const string TestedVersion = "1.26.71.1";
         const string ExeName = "Minecraft.Windows.exe";
 
         public static GameState Locate()

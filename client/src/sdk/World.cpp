@@ -7,7 +7,7 @@
 #include "core/Log.hpp"
 #include "gate/ModeGate.hpp"
 
-// Layouts from tools/re/FINDINGS-2.md (1.26.70.3).
+// Layouts from tools/re/FINDINGS-2.md (1.26.70.3 and 1.26.71.1).
 namespace pc::sdk::world {
 namespace {
 
@@ -292,12 +292,12 @@ uintptr_t levelRendererPlayer() { return g_lrp; }
 uintptr_t clientDimension() { return g_clientDim; }
 
 int dimensionKind() {
-    // Dimension vtables (tools/re/FINDINGS-3-camera.md section 4), 1.26.70.3.
+    // Dimension vtables (tools/re/FINDINGS-3-camera.md section 4), 1.26.71.1.
     const uintptr_t d = g_clientDim;
     uintptr_t vt = 0;
     if (!d || !entt::read(d, vt)) return -1;
     const uintptr_t r = vt - game::info().base;
-    return r == 0x105D6760 ? 0 : r == 0x105D64D0 ? 1 : r == 0x105D68D0 ? 2 : -1;
+    return r == 0x105FE990 ? 0 : r == 0x105FE700 ? 1 : r == 0x105FEB00 ? 2 : -1;
 }
 
 std::vector<Item> status() {

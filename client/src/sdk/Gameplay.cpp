@@ -12,7 +12,7 @@ namespace pc::sdk::gameplay {
 namespace {
 
 // tools/re/FINDINGS-4-gameplay.md
-constexpr uintptr_t kServerPlayerVtblRva = 0x10381900;
+constexpr uintptr_t kServerPlayerVtblRva = 0x103A9B40;
 constexpr int kSlotSetArmor = 71, kSlotSetSelected = 76, kSlotSetOffhand = 78, kSlotSendArmor = 159, kSlotSendInventory = 165;
 constexpr int kGmSlotUseItemOn = 13, kContainerSetItem = 12;
 constexpr int kItemCanDestroySpecial = 32, kItemGetDestroySpeed = 87;
@@ -32,8 +32,9 @@ std::atomic<float> g_knockKeep{-1.f}, g_placeScale{-1.f};
 std::atomic<uint64_t> c_knock{0}, c_knockChanged{0}, c_build{0}, c_buildChanged{0}, c_placed{0}, c_eaten{0}, c_moved{0}, c_tool{0};
 bool g_hKnock = false, g_hBuild = false;
 std::mutex g_reqMutex;
-bool g_probeWanted = false;
+bool g_probeWanted = false, g_swapWanted = false;
 Probe g_probe;
+SwapTest g_swapTest;
 std::vector<blocks::BlockPos> g_placed, g_toBreak;
 
 void broken(const char* what) {
@@ -351,6 +352,20 @@ bool swapToArmour(PlayerTick& t, int invSlot, int armourSlot) {
     return ok;
 }
 
+bool swapSlots(PlayerTick& t, int a, int b) {
+    Server s;
+    if (a == b || a < 0 || a > 35 || b < 0 || b > 35 || !serverReady() || !server(t, s)) return false;
+    StackBuf x{}, y{};
+    if (!copyStack(x.b, s.items + a * kStack)) return false;
+    if (!copyStack(y.b, s.items + b * kStack)) { destroyStack(x.b); return false; }
+    bool ok = sehSetItem(s.inv, b, x.b) > 0;
+    if (ok) ok = sehSetItem(s.inv, a, y.b) > 0;
+    if (!ok) broken("moving an item");
+    destroyStack(x.b); destroyStack(y.b);
+    if (ok) { ++c_moved; sendInventory(s, false); }
+    return ok;
+}
+
 int bestToolSlot(PlayerTick& t, const void* block, int current) {
     Server s;
     if (!block || !server(t, s)) return -1;
@@ -378,6 +393,24 @@ int bestToolSlot(PlayerTick& t, const void* block, int current) {
 
 void requestProbe() { std::lock_guard lock(g_reqMutex); g_probeWanted = true; g_probe = Probe{}; }
 Probe probe() { std::lock_guard lock(g_reqMutex); return g_probe; }
+void requestSwapTest() { std::lock_guard lock(g_reqMutex); g_swapWanted = true; g_swapTest = SwapTest{}; }
+SwapTest swapTest() { std::lock_guard lock(g_reqMutex); return g_swapTest; }
+
+static SwapTest runSwapTest(PlayerTick& t) {
+    SwapTest r;
+    r.done = true;
+    Inventory before, moved, after;
+    if (!readInventory(t, before)) { r.detail = "your server-side inventory isn't readable"; return r; }
+    int full = -1, empty = -1;
+    for (int i = 35; i >= 0; --i) (before.slots[i].empty() ? empty : full) = i;
+    if (full < 0 || empty < 0) { r.ok = true; r.detail = "not tried: it needs one item and one empty slot"; return r; }
+    const auto same = [](const stats::ItemInfo& a, const stats::ItemInfo& b) { return a.empty() == b.empty() && a.name == b.name && a.count == b.count && a.aux == b.aux; };
+    const bool there = swapSlots(t, full, empty) && readInventory(t, moved) && moved.slots[full].empty() && same(moved.slots[empty], before.slots[full]);
+    const bool back = swapSlots(t, empty, full) && readInventory(t, after) && after.slots[empty].empty() && same(after.slots[full], before.slots[full]);
+    r.ok = there && back;
+    r.detail = std::format("{} x{} from slot {} to {} {}, and back {}", before.slots[full].name, before.slots[full].count, full + 1, empty + 1, there ? "ok" : "FAILED", back ? "ok" : "FAILED");
+    return r;
+}
 std::vector<blocks::BlockPos> placedLog() { std::lock_guard lock(g_reqMutex); return g_placed; }
 void requestBreak(const std::vector<blocks::BlockPos>& p) { std::lock_guard lock(g_reqMutex); g_toBreak.insert(g_toBreak.end(), p.begin(), p.end()); }
 std::atomic<ULONGLONG> g_brakeUntil{0};
@@ -391,17 +424,24 @@ void applyBrake(PlayerTick& t) {
 void serverTick(PlayerTick& t) {
     if (!t.server() || t.offThread()) return;
     applyBrake(t);
-    bool wantProbe;
+    bool wantProbe, wantSwap;
     std::vector<blocks::BlockPos> breaks;
     {
         std::lock_guard lock(g_reqMutex);
         wantProbe = g_probeWanted;
         g_probeWanted = false;
+        wantSwap = g_swapWanted && gate::allows(gate::Scope::OpSelf);
+        if (wantSwap) g_swapWanted = false;
         if (!g_toBreak.empty() && gate::allows(gate::Scope::OpSelf)) breaks.swap(g_toBreak);
     }
     if (!breaks.empty()) {
         void* gm = blocks::gameMode(t.actor());
         for (auto it = breaks.rbegin(); it != breaks.rend(); ++it) if (gm) blocks::destroyBlock(gm, *it, 1);   // newest (highest) first
+    }
+    if (wantSwap) {
+        const SwapTest r = runSwapTest(t);
+        std::lock_guard lock(g_reqMutex);
+        g_swapTest = r;
     }
     if (!wantProbe) return;
     Probe p;

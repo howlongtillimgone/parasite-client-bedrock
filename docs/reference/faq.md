@@ -44,7 +44,7 @@ The client is a Windows program library (a DLL) that the launcher loads into the
 
 ## Which game versions work?
 
-It's tested with **1.26.70.3**. The launcher's Home page shows your version as *tested* or *not tested*.
+It's tested with **1.26.71.1**. The launcher's Home page shows your version as *tested* or *not tested*.
 
 - On another version the client still loads. Features whose game data it can't find are greyed out, with the reason.
 - If the mode gate's own game data isn't found, the mode stays SERVER, so only safe features run.

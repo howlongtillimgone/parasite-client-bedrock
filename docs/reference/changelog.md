@@ -3,6 +3,41 @@
 What changed in each version. Parasite Client follows the game: each release names the Minecraft version it was
 tested with.
 
+## 0.3.0: Minecraft 1.26.71 and eight new features
+
+*Tested with Minecraft: Bedrock Edition 1.26.71.1 (Windows, GDK).*
+
+### New: anywhere, servers included
+- **Session Stats.** A HUD item with your play time, blocks travelled, hits and deaths. It can start again each time
+  you join a world.
+- **Hit Marker.** A small mark flashes at your crosshair when your hit lands. Pick its size, colour and how long it
+  shows, and add a sound if you like.
+- **Background FPS Saver.** Lowers the game's frame rate while you're in another window (30 by default). Full speed
+  comes back as soon as you return.
+- **Low Item Warning.** Tells you when the blocks, food or arrows you're using are about to run out, and when you've
+  used the last one.
+
+### New: your own worlds only
+- **Path Trail.** Draws a line where you've walked, so you can find your way back out of a cave.
+- **Portal Calculator.** Shows where to build the matching portal in the Nether or the Overworld.
+- **Safe Walk.** Sneaks for you when your next step is a drop, so you don't walk off the edge. Jump to go over it.
+- **Hotbar Refill.** When the stack in your hand runs out or your tool breaks, takes more of the same from your
+  inventory.
+
+### Fixes
+- **Works with Minecraft 1.26.71.1.** Some features depend on exact places in the game's code, and 0.2.1 greys them
+  out on that version: chat, health and item HUD items, potion effects, hit-based features such as the combo counter,
+  Tab List, moving the game's own HUD, changes to what the game draws, and the building and inventory features for
+  your own worlds. Every one of those places was found again and checked in the new version.
+
+### For developers
+- `client/src/modules/FeatureLogic.hpp` holds the decisions the new features make, free of game code, and the gate
+  tests check them. The in-game test has steps for moving items, Safe Walk, the Portal Calculator and the frame limit.
+- `tools/re` has signature files for 1.26.71.1 and [a note](https://github.com/howlongtillimgone/parasite-client-bedrock/blob/main/tools/re/FINDINGS-6-1.26.71.md)
+  on what moved and how each address was checked. No signature pattern changed.
+- `tools/re/crashstack.py` names game functions only from the signature files made for the build that crashed, and
+  says so when the installed game is a different build.
+
 ## 0.2.1: Join the Discord
 
 *Tested with Minecraft: Bedrock Edition 1.26.70.3 (Windows, GDK).*

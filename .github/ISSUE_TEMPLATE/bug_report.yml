@@ -12,7 +12,7 @@ body:
     attributes:
       label: Minecraft version
       description: Shown in the launcher's Home page and the in-game menu footer.
-      placeholder: 1.26.70.3
+      placeholder: 1.26.71.1
     validations:
       required: true
   - type: input

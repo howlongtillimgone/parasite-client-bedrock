@@ -8,8 +8,8 @@
 
 namespace pc::sdk::combat {
 namespace {
-constexpr uintptr_t kGameModeVtblRva = 0x10447940;      // GameMode (1.26.70.3, tools/re/FINDINGS-2.md section 4)
-constexpr uintptr_t kSurvivalModeVtblRva = 0x104479E0;  // SurvivalMode
+constexpr uintptr_t kGameModeVtblRva = 0x1046FB70;      // GameMode (1.26.71.1, tools/re/FINDINGS-2.md section 4)
+constexpr uintptr_t kSurvivalModeVtblRva = 0x1046FC10;  // SurvivalMode
 constexpr int kSlotAttack = 15;
 
 using Attack_t = bool (*)(void* gm, void* target, const Vec3* hitPos);

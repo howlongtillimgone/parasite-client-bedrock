@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-// The game's own UI (tools/re/FINDINGS-4-ui.md, 1.26.70.3), client side only, nothing is sent:
+// The game's own UI (tools/re/FINDINGS-4-ui.md, 1.26.70.3 and 1.26.71.1), client side only, nothing is sent:
 //  - chat history: a time prefix on new lines, clearing the chat;
 //  - the scoreboard sidebar: hidden;
 //  - vanilla HUD controls (hotbar, chat, sidebar, boss bars, title): moved or hidden by name;

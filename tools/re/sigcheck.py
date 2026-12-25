@@ -1,6 +1,6 @@
 """Check a signature file against a game exe.
 
-    python sigcheck.py <exe> sigs-1.26.70.json
+    python sigcheck.py <exe> sigs-1.26.71.json
 
 Kinds:
   function | instruction : "pattern" must match exactly once in .text (RVA printed, plus "offset" applied)

@@ -17,9 +17,11 @@ std::vector<std::unique_ptr<Module>> createAll() {
     features::addItemHud(v);
     features::addSocial(v);          // tab list, notifier, hit ping, opponent reach + chat timestamps, clear chat
     features::addHudExtra(v);        // Active Features, Key Binds
+    features::addEverydayHud(v);     // Session Stats, Low Item Warning
     // Visuals (QoL, and server-rules features)
     features::addCamera(v);
     v.push_back(features::makeCrosshair());
+    features::addHitMarker(v);
     v.push_back(features::makeScreenshot());
     v.push_back(features::makeScreenshotMode());
     features::addVisuals(v);
@@ -35,6 +37,7 @@ std::vector<std::unique_ptr<Module>> createAll() {
     features::addChat(v);
     // Extras (QoL)
     features::addExtras(v);
+    features::addFpsSaver(v);
     // Movement (OP, your own worlds only)
     v.push_back(features::makeFly());
     v.push_back(features::makeSpeed());
@@ -42,15 +45,18 @@ std::vector<std::unique_ptr<Module>> createAll() {
     v.push_back(features::makeStepUp());
     v.push_back(features::makeAirJump());
     features::addMovementExtra(v);
+    features::addSafeWalk(v);
     // Vision (OP)
     v.push_back(features::makeEsp());
     v.push_back(features::makeTracers());
     v.push_back(features::makePlayerEsp());
     v.push_back(features::makeXRay());
+    features::addPathTrail(v);
     v.push_back(features::makeFullbright());
     // World (OP)
     v.push_back(features::makeInstantBreak());
     v.push_back(features::makeNuker());
+    features::addExploreWorld(v);
     // Combat (OP)
     v.push_back(features::makeReach());
     v.push_back(features::makeKillAura());

@@ -11,7 +11,7 @@ How to build the client DLL, the launcher and the gate tests from source, and ho
 | Workload **Desktop development with C++** | MSVC v145 and a Windows 10/11 SDK. The projects ask for `WindowsTargetPlatformVersion` 10.0, which means the newest Windows SDK installed. |
 | Workload **.NET desktop development** | The launcher is WPF on **.NET Framework 4.7.2** (`<TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion>`). The runtime is part of Windows 10 and 11; make sure the 4.7.2 targeting pack is ticked in the Visual Studio Installer. |
 | Python 3 (optional) | Only for the docs site and the scripts in `tools/`. |
-| Minecraft for Windows (GDK) | To run what you built. The signatures in the source are for 1.26.70.3. |
+| Minecraft for Windows (GDK) | To run what you built. The signatures in the source are for 1.26.71.1. |
 
 !!! note "No .NET SDK version to match"
     The launcher is a classic (non-SDK-style) .NET Framework project, built by Visual Studio's MSBuild together with the C++ projects. There is no `global.json` and no separate .NET SDK to install.

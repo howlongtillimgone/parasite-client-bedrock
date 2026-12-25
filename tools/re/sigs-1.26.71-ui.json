@@ -1,0 +1,308 @@
+{
+  "version": "1.26.71.1",
+  "notes": "UI and chat-history signatures for Minecraft.Windows.exe 1.26.71.1 (PE timestamp 0x6B1C57C1). Same format as sigs-1.26.71.json: function patterns start at the function's first byte; instruction patterns use 'offset' (added to the match). See FINDINGS-4 (UI and chat history) for layouts and runtime checks. Vtable slot numbers are 0-based (slot*8 = byte offset). The rva of every entry was resolved in 1.26.71.1; other addresses quoted in these notes and in offset_note are from 1.26.70.3 (see FINDINGS-6-1.26.71.md).",
+  "sigs": {
+    "GuiData::_addToMessageList": {
+      "kind": "function",
+      "rva": "0x1C310E0",
+      "confidence": "high",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC B8 01 00 00 48 8D AC 24 80 00 00 00 48 C7 85 30 01 00 00 FE FF FF FF 44 89 85 EC 00 00 00",
+      "offset_note": "void(GuiData* rcx, ChatMessageEntry* rdx /*moved-from temp, 0x118 bytes*/, int r8d). emplace_back(move(*rdx)) into GuiData+0x178..+0x188, then erases from the FRONT while size > 100, then logging/TTS using the new back entry, then destroys *rdx. Also called by GuiData::tick for delayed (queued) lines. Post-hook here: new entry = *(u8**)(gd+0x180) - 0x118. Prefix timestamps into entry+0x90 (and entry+0xB0 if *(u8*)(entry+0xD0)==1) with std::string::assign."
+    },
+    "GuiData::_displayMessage": {
+      "kind": "function",
+      "rva": "0x1C331D0",
+      "confidence": "high",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC A8 04 00 00 48 8D AC 24 80 00 00 00 0F 29 B5 10 04 00 00 48 C7 85 08 04 00 00 FE FF FF FF 44 89 85 A4 02 00 00",
+      "offset_note": "void(GuiData*, GuiMessage* /*params, moved from*/, int). Builds the 0x118-byte entry with ChatMessageEntry ctor 0x1C0D190 and calls _addToMessageList. Already in sigs-1.26.70-chat.json."
+    },
+    "ChatMessageEntry::ChatMessageEntry": {
+      "kind": "function",
+      "rva": "0x1C321B0",
+      "confidence": "high",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC E8 00 00 00 48 8D AC 24 80 00 00 00 0F 29 75 50 48 C7 45 48 FE FF FF FF 4D 89 CF",
+      "offset_note": "void(Entry* this, u32 type, std::string const& author, std::string const& message, optional<string> const& filtered [rsp+0x20], std::string const& tts(+0x50) [rsp+0x28], std::string const& id(+0xD8) [rsp+0x30], float lifetime [rsp+0x38], u8 [rsp+0x40]->+0xFA, u8 [rsp+0x48]->+0xFB, u16 [rsp+0x50]->+0xF8). Builds +0x90 = '<'+author+'> '+message (or message when author is empty)."
+    },
+    "ChatMessageEntry::~ChatMessageEntry": {
+      "kind": "function",
+      "rva": "0x1C31960",
+      "confidence": "high",
+      "pattern": "56 48 83 EC 30 48 89 CE 48 8B 81 F0 00 00 00 48 83 F8 10 72 38 48 8B 8E D8 00 00 00 48 8D 50 01 48 81 FA 00 10 00 00 72 1F 4C 8B 41 F8 48 83 C1 F8 4C 29 C1 48 83 F9 20 0F 83 ?? ?? ?? ?? 48 83 C0 28 48 89 C2 4C 89 C1 E8 ?? ?? ?? ?? 48 C7 86 E8 00 00 00 00 00 00 00 48 C7 86 F0 00 00 00 0F 00 00 00 C6 86 D8 00 00 00 00 80 BE D0 00 00 00 01",
+      "offset_note": "void(Entry*). Frees strings +0xD8, optional +0xB0 (engaged +0xD0), +0x90, +0x70, +0x50, optional +0x28 (engaged +0x48), +0x08 through the game's sized delete. Use it to destroy entries when clearing the vector yourself."
+    },
+    "GuiData::clearMessages": {
+      "kind": "function",
+      "rva": "0x1C366F0",
+      "confidence": "high",
+      "pattern": "56 57 53 48 83 EC 50 48 89 CE 48 8B B9 78 01 00 00",
+      "offset_note": "void(GuiData*). The game's own full reset (called from handle(StartGamePacket) 0x3EE5290, the disconnect handler 0x79C4B50 and 0x794BC20): destroys every entry of +0x178 and +0x190, resets the delayed queue at +0x140, sets +0x7E=0, clears the per-sender list at +0xAE8, resets +0x2E8..+0x318 and calls 0x6670790(gd+0x200) (title/subtitle/actionbar text reset). Also clears titles."
+    },
+    "GuiData::removePlayerChatMessages": {
+      "kind": "function",
+      "rva": "0x1C368D0",
+      "confidence": "medium",
+      "pattern": "41 57 41 56 56 57 55 53 48 83 EC 28 48 89 CE 48 8B B9 78 01 00 00",
+      "offset_note": "void(GuiData*). remove_if over +0x178 for entry types {1 chat, 5 whisper, 7 textObjectWhisper, 8 announcement} (mask 0x1A2), same over each per-sender list at +0xAE8; sets +0x7E=0 if emptied. Called from 0x797C820 (ClientInstance vtable 0x105B5040)."
+    },
+    "GuiData::tick": {
+      "kind": "function",
+      "rva": "0x1C2FCE0",
+      "confidence": "high",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC D8 01 00 00 48 8D AC 24 80 00 00 00 0F 29 B5 40 01 00 00 48 C7 85 38 01 00 00 FE FF FF FF 48 89 CE E8",
+      "offset_note": "void(GuiData*). Each call: dt = (now_ns - [gd+0xAE0]) / k; entry+0xFC -= dt for both lists (+0x178, +0x190); pops the delayed queue (+0x140..+0x160) into _addToMessageList. So entry+0xFC is remaining lifetime in seconds, not a timestamp."
+    },
+    "GuiData::shouldShowMessage": {
+      "kind": "function",
+      "rva": "0x1C3EF10",
+      "confidence": "medium",
+      "pattern": "56 57 48 83 EC 38 48 8B 05 ?? ?? ?? ?? 48 31 E0 48 89 44 24 30 80 B9 40 03 00 00 01",
+      "offset_note": "bool(GuiData*, Entry const*). Filter used by ScreenModel::shouldShowMessage 0x15EC510 (reads GuiData+0x340 flags)."
+    },
+    "std::string::assign(const char*)": {
+      "kind": "function",
+      "rva": "0x8D8330",
+      "confidence": "high",
+      "pattern": "56 57 53 48 83 EC 20 48 89 D7 48 89 CE 48 89 D1 E8 ?? ?? ?? ?? 48 8B 4E 18",
+      "offset_note": "std::string& (std::string* self, const char* cstr). MSVC operator=(const char*): strlen; if len > cap -> _Reallocate_for 0x8D3000 (game allocator, frees old buffer with sized delete) else memmove in place + NUL. Safe way to give a game-owned std::string longer text. 75 callers."
+    },
+    "std::string::assign(const std::string&)": {
+      "kind": "function",
+      "rva": "0x4DFFB0",
+      "confidence": "high",
+      "pattern": "56 57 53 48 83 EC 20 48 89 CE 48 39 D1 74 49",
+      "offset_note": "std::string& (std::string* self, std::string const& src). operator= copy with self-check; same reallocation path. 61 callers."
+    },
+    "std::string::assign(std::string_view)": {
+      "kind": "function",
+      "rva": "0x2B480",
+      "confidence": "high",
+      "pattern": "56 57 48 83 EC 28 4C 8B 0A 48 8B 72 08",
+      "offset_note": "void(std::string* self, {const char* ptr; size_t len} const* sv). Same as above for a pointer+length pair. Return value not set on the in-place path."
+    },
+    "std::string::_Reallocate_for (game allocator)": {
+      "kind": "function",
+      "rva": "0x8F7F40",
+      "confidence": "high",
+      "pattern": "41 57 41 56 41 55 41 54 56 57 53 48 83 EC 30 48 85 D2 0F 88 ?? ?? ?? ?? 4C 89 CB",
+      "offset_note": "std::string& (std::string* self, size_t newSize, <r8 unused>, const char* src). Always allocates a new buffer (cap = max(newSize|15, cap*1.5)) from the allocator at .data 0x138E3BF8, memcpy(src,newSize)+NUL, THEN frees the old buffer (so src may alias the old text), sets size/cap. Callers only use it when newSize > cap; prefer assign(const char*) 0x8B33F0 which picks the path for you."
+    },
+    "ScreenModel::getGuiMessages": {
+      "kind": "function",
+      "rva": "0x1611610",
+      "confidence": "high",
+      "pattern": "56 57 48 83 EC 38 48 8B 41 48 48 85 C0 0F 84 ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? 48 81 C6 78 01 00 00 48 89 F0",
+      "offset_note": "std::vector<Entry>& (ScreenModel*). Returns &GuiData+0x178 via model+0x58 (IClientInstance) -> getGuiData. Used by HudScreenController::tick, _refreshChat and ChatScreenController."
+    },
+    "ScreenModel::takeAllGuiMessagesOnce": {
+      "kind": "function",
+      "rva": "0x16119F0",
+      "confidence": "medium",
+      "pattern": "55 56 57 48 83 EC 40 48 8D 6C 24 40 48 C7 45 F8 FE FF FF FF 48 89 D6 48 8B 41 48 48 85 C0 0F 84 ?? ?? ?? ?? 80 38 00 75 0D 48 8B 05 ?? ?? ?? ?? C7 00 DE C0 AD DE 48 8B 49 58 48 8B 01 48 8B 80 F0 05 00 00 48 8D 55 E0 FF 15 ?? ?? ?? ?? 48 8B 45 E0 48 85 C0 0F 84 ?? ?? ?? ?? 80 38 00 75 0D 48 8B 05 ?? ?? ?? ?? C7 00 DE C0 AD DE 48 8B 45 F0",
+      "offset_note": "std::vector<Entry>* (ScreenModel*, std::vector<Entry>* out). If GuiData+0x7E==1 returns an empty vector, else sets +0x7E=1 and copies the whole +0x178 list (HUD first load, 0x67757E0)."
+    },
+    "ScreenModel::shouldShowMessage": {
+      "kind": "function",
+      "rva": "0x16114A0",
+      "confidence": "medium",
+      "pattern": "55 56 53 48 83 EC 40 48 8D 6C 24 40 48 C7 45 F8 FE FF FF FF 48 89 D6 48 8B 41 48",
+      "offset_note": "bool(ScreenModel*, Entry const*). Forwards to GuiData filter 0x1C19EF0."
+    },
+    "HudScreenController::tick": {
+      "kind": "function",
+      "rva": "0x678A880",
+      "confidence": "high",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC B8 03 00 00 48 8D AC 24 80 00 00 00 44 0F 29 85 20 03 00 00",
+      "offset_note": "ui::DirtyFlag(HudScreenController*). ScreenController vtable slot 2 (vtable 0x1053F4C0). Chat part: if hud+0x1115==1 or hud+0x11B0==1 -> _refreshChat 0x67692D0, else for each entry with +0x100==0, +0xFC>0 and filter: text = (hud+0x1116==1 && filtered non-empty) ? entry+0xB0 : entry+0x90 -> _addChatItem 0x677C550, then word[entry+0x100]=0x0101; afterwards clears +0x1115/+0x11B0. hud+0xD48 = ScreenModel*."
+    },
+    "HudScreenController::_refreshChat": {
+      "kind": "function",
+      "rva": "0x678E6D0",
+      "confidence": "medium",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC B8 00 00 00 48 8D AC 24 80 00 00 00 44 0F 29 45 20 0F 29 7D 10 0F 29 75 00 48 C7 45 F8 FE FF FF FF 48 89 CE 48 C7 45 D8 00 00 00 00",
+      "offset_note": "void(HudScreenController*). Clears the 'chat_item_factory' items via [hud+0xC0]->vtbl[2] and re-adds every entry of GuiData+0x178 with +0xFC>0 that passes the filter. Use after clearing the vector so the HUD lines vanish at once (or set hud+0x11B0=1 for the next tick)."
+    },
+    "HudScreenController::_addChatItem": {
+      "kind": "function",
+      "rva": "0x67A1950",
+      "confidence": "high",
+      "pattern": "55 41 56 56 57 53 48 81 EC D0 00 00 00 48 8D AC 24 80 00 00 00 0F 29 75 40 48 C7 45 38 FE FF FF FF 0F 28 F2",
+      "offset_note": "void(HudScreenController* rcx, std::string const* text rdx, float lifetime xmm2). Creates one 'chat_grid_item'/'chat_item' factory control with $chat_item_lifetime = lifetime + const via [hud+0x40]->vtbl[2]. The HUD keeps its own copy of the text."
+    },
+    "ChatScreenController::_refreshMessages": {
+      "kind": "function",
+      "rva": "0x16857C0",
+      "confidence": "medium",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC A8 00 00 00 48 8D AC 24 80 00 00 00 0F 29 75 10 48 C7 45 08 FE FF FF FF 48 89 CF E8",
+      "offset_note": "Chat screen rebuild ('messages_factory'): iterates ScreenModel::getGuiMessages (stride 0x118) and shows entry+0xB0 (filtered) or entry+0x90."
+    },
+    "UIScene::render": {
+      "kind": "function",
+      "rva": "0x6468A80",
+      "confidence": "high",
+      "pattern": "55 56 57 53 48 81 EC D8 01 00 00 48 8D AC 24 80 00 00 00 48 C7 85 50 01 00 00 FE FF FF FF 48 89 D7 48 89 CB",
+      "offset_note": "virtual void UIScene::render(ScreenContext&, FrameRenderObject const&) (funcsig anchor + 'UIScene - render'), UIScene vtable 0x10522330 slot 19. Calls ScreenView::setupAndRender([this+0x40], &renderCtx). UIScene+0x40 = ScreenView* (all small UIScene virtuals do mov rcx,[rcx+0x40])."
+    },
+    "ScreenView::setupAndRender": {
+      "kind": "function",
+      "rva": "0x644C420",
+      "confidence": "high",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 B8 48 12 00 00 E8 ?? ?? ?? ?? 48 29 C4 48 8D AC 24 80 00 00 00 44 0F 29 8D B0 11 00 00",
+      "offset_note": "void(ScreenView* rcx, MinecraftUIRenderContext* rdx). Only caller UIScene::render. Called every frame for every visible screen (HUD included). Hook here: VisualTree* = *(ScreenView+0x50); root UIControl* = *(VisualTree+0x08) (shared_ptr, ctrl at +0x10)."
+    },
+    "ScreenView::_getScreenComponent": {
+      "kind": "function",
+      "rva": "0x6458A30",
+      "confidence": "high",
+      "pattern": "56 57 48 83 EC 28 48 8B 41 50",
+      "offset_note": "Component* (ScreenView*). Reads [sv+0x50] (VisualTree*), root = [vt+0x08]/[vt+0x10], then the component lookup: mask = root+0xB0, index = popcount(mask & (typeBit-1)), comps = root+0xB8. The disp8 0x50 at match+9 is the ScreenView->VisualTree offset; read it at runtime."
+    },
+    "UIControl::_updateCachedPosition": {
+      "kind": "function",
+      "rva": "0x5E65DA0",
+      "confidence": "high",
+      "pattern": "55 56 57 48 83 EC 50 48 8D 6C 24 50 0F 29 75 F0 48 C7 45 E8 FE FF FF FF 48 89 CE 0F 57 F6",
+      "offset_note": "void(UIControl*). parent = weak_ptr at +0x88/+0x90; this+0x10 = (parent ? parent+0x10 (recomputed first if parent dirty) : 0) + this+0x40; clears bit0 of +0x18. 173 callers (inlined getPosition: if (flags&1) this(); return this+0x10). Hook it to force a position: write your +0x40 before calling the original."
+    },
+    "UIControl::_markPositionDirty": {
+      "kind": "function",
+      "rva": "0x5E65EB0",
+      "confidence": "high",
+      "pattern": "56 57 48 83 EC 28 80 49 18 01",
+      "offset_note": "void(UIControl*). Sets bit0 of +0x18 and recurses into children (+0x98..+0xA0, shared_ptr stride 0x10) that are not dirty yet. The inlined setPosition writes +0x40/+0x44 then calls this."
+    },
+    "UIControl::setVisible": {
+      "kind": "function",
+      "rva": "0x5E65EF0",
+      "confidence": "high",
+      "pattern": "55 41 57 41 56 56 57 53 48 83 EC 78 48 8D 6C 24 70 48 C7 45 00 FE FF FF FF 48 89 CE 0F B6 41 18",
+      "offset_note": "void(UIControl* rcx, u8 state dl, bool r8b, bool r9b, bool [rsp+0x20]). state is the 2-bit field at +0x18 bits 2..3; every caller passes dl = ((flags>>2)&2) | visible, r9b=1, [rsp+0x20]=1, r8b=0 or 1. Returns early if unchanged; otherwise notifies components and the owner at +0x130. 58 callers."
+    },
+    "UIControl::setEnabled": {
+      "kind": "function",
+      "rva": "0x5E662D0",
+      "confidence": "medium",
+      "pattern": "41 57 41 56 56 57 55 53 48 83 EC 38 44 89 C3 89 D7",
+      "offset_note": "void(UIControl*, bool enabled, bool r8b). Used for the JSON 'enabled' property."
+    },
+    "UIControl::invalidateLayout": {
+      "kind": "function",
+      "rva": "0x5E69570",
+      "confidence": "medium",
+      "pattern": "41 56 56 57 53 48 83 EC 28 44 89 C3 48 89 CE",
+      "offset_note": "void(UIControl*, bool recursive dl, bool resetR8 r8b). flags(+0x18) = (flags & 0x7C) + 1 (dirty, clears bits 1 and 7); r8b -> u16 +0x1A = 0; recurses; calls component vtbl[13] on each component."
+    },
+    "UIControlFactory::_populateControlBase": {
+      "kind": "function",
+      "rva": "0x5E82E70",
+      "confidence": "high",
+      "pattern": "55 41 57 41 56 56 57 53 48 81 EC E8 00 00 00 48 8D AC 24 80 00 00 00 48 C7 45 60 FE FF FF FF 4C 89 C7 48 89 D3 48 89 CE",
+      "offset_note": "void(Factory*, Json const& def, UIControl* r8). Reads JSON 'visible' (+0x18 bit2), 'enabled' (setEnabled), 'layer' (+0x68), 'alpha' (+0x60), 'propagate_alpha'/'clips_children'/'allow_clipping'/'enable_scissor_test' (+0x19 bits), 'clip_offset' (+0x6C)."
+    },
+    "Scoreboard::clearDisplayObjective": {
+      "kind": "function",
+      "rva": "0x5413D30",
+      "confidence": "high",
+      "pattern": "41 57 41 56 41 55 41 54 56 57 55 53 48 83 EC 28 48 89 D3 48 89 CE 4C 8B 72 10",
+      "offset_note": "virtual, Scoreboard vtable 0x104D5100 slot 2 (+0x10). void(Scoreboard*, std::string const& displaySlot). Erases the slot ('sidebar', 'list', 'belowname') from the display-objective map at Scoreboard+0x18..+0x40. The client calls it from handle(RemoveObjectivePacket). Call through the object's vtable."
+    },
+    "Scoreboard::getDisplaySlotNames": {
+      "kind": "function",
+      "rva": "0x5410EE0",
+      "confidence": "medium",
+      "pattern": "55 41 57 41 56 56 57 53 48 81 EC A8 00 00 00 48 8D AC 24 80 00 00 00 48 C7 45 20 FE FF FF FF 48 89 D7 48 89 CE 48 C7 45 C0 04 00 00 00",
+      "offset_note": "Returns a vector<std::string> of the slot names 'list', 'sidebar', 'belowname' (0x20 stride)."
+    },
+    "Scoreboard::removeObjective": {
+      "kind": "function",
+      "rva": "0x54105F0",
+      "confidence": "medium",
+      "pattern": "41 57 41 56 41 55 41 54 56 57 55 53 48 83 EC 48 48 85 D2 0F 84",
+      "offset_note": "bool(Scoreboard*, Objective*). Used after clearing the display slots in handle(RemoveObjectivePacket). Don't call it client-side."
+    },
+    "Scoreboard::getObjective": {
+      "kind": "function",
+      "rva": "0x540AF30",
+      "confidence": "medium",
+      "pattern": "41 57 41 56 41 54 56 57 53 48 83 EC 28 48 89 D6 48 8B 7A 10 48 83 7A 18 10 72 03 48 8B 36 ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? 48 23 81 C8 01 00 00",
+      "offset_note": "Objective* (Scoreboard*, std::string const& name). FNV-1a-64 lookup in the objectives unordered_map whose bucket mask is at Scoreboard+0x1C8 (list sentinel at +0x1A0, buckets at +0x1B0). Used by handle(RemoveObjectivePacket)."
+    },
+    "Level::getScoreboard": {
+      "kind": "function",
+      "rva": "0x2B4B220",
+      "confidence": "high",
+      "pattern": "48 8B 81 90 04 00 00 C3",
+      "offset_note": "Scoreboard* (Level*) = mov rax,[rcx+0x490]; ret. Level vtable slot 363 (+0xB58) in 0x10380A88/0x10380A90/0x103B9498. The client Level's scoreboard is a plain Scoreboard (vtable 0x104D5100) created in 0x2B0B960."
+    },
+    "HudSidebar::isSidebarVisible": {
+      "kind": "function",
+      "rva": "0x689CFC0",
+      "confidence": "high",
+      "pattern": "56 48 83 EC 20 48 89 CE 48 8B 81 F0 0B 00 00 48 8B 48 48",
+      "offset_note": "bool(HudSidebarHelper* rcx /* = [HudScreenController+0xE28] */). true when the client scoreboard has a display objective in 'sidebar' (getDisplayObjective(sb,'sidebar') && *ret != 0). Called by the HUD binding resolver 0x676F340. Hooking it to return false hides the sidebar on the client only, persistently."
+    },
+    "ClientNetworkHandler::handle(RemoveObjectivePacket)": {
+      "kind": "function",
+      "rva": "0x7A18D40",
+      "confidence": "high",
+      "pattern": "55 41 57 41 56 56 57 53 48 83 EC 48 48 8D 6C 24 40 48 C7 45 00 FE FF FF FF 48 8B 81 B8 00 00 00",
+      "offset_note": "NetEventCallback slot 135 in both client vtables (0x1045C2F8 / 0x105B64F8). level=[this+0xC8]; sb = level->vtbl[363](); obj = Scoreboard::getObjective(sb, pkt+0x30); for each slot with that objective: sb->vtbl[2](sb, slot); Scoreboard::removeObjective(sb, obj)."
+    },
+    "ContainerScreenController::tick": {
+      "kind": "function",
+      "rva": "0x1698C80",
+      "confidence": "high",
+      "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC C8 00 00 00 48 8D AC 24 80 00 00 00 0F 29 75 30 48 C7 45 28 FE FF FF FF 48 89 CE 48 8D B9 F8 11 00 00",
+      "offset_note": "ui::DirtyFlag(ContainerScreenController*). ScreenController vtable slot 2 for 14 container screen vtables (e.g. 0x10334330, 0x10334830, 0x10334AB0); a few subclasses override it (e.g. 0x1426E60 in 0x103345B0). Capture 'this' here."
+    },
+    "ContainerScreenController::_handleTakeAll": {
+      "kind": "function",
+      "rva": "0x169B3A0",
+      "confidence": "medium",
+      "pattern": "55 41 57 41 56 41 54 56 57 53 48 83 EC 70 48 8D 6C 24 70 48 C7 45 F8 FE FF FF FF 44 89 C7 48 89 D3 48 89 CE 48 8B 01 48 8B 80 38 01 00 00 FF 15 ?? ?? ?? ?? 84 C0 0F 84 ?? ?? ?? ?? 48 83 BE 58 10 00 00 00 74 5B 83 BE 68 10 00 00 FF 74 52 4C 8D B6 20 10 00 00 4C 8B BE 20 10 00 00 4C 8B A6 28 10 00 00 4D 39 E7 74 29 0F 1F 80 00 00 00 00 4C 89 F9 E8 ?? ?? ?? ?? 49 81 C7 C0 00 00 00 4D 39 E7 75 EC 48 8B 86 20 10 00 00 48 89 86 28 10 00 00 48 8B 8E C0 12 00 00 4C 89 F2 E8 ?? ?? ?? ?? 48 8B 06 48 8B 80 D0 01 00 00 48 8D 55 E8 48 89 F1 FF 15 ?? ?? ?? ?? 4C 8B B6 C0 12 00 00 4C 8D 7D C0 4C 89 F9 48 89 DA 41 89 F8 E8 ?? ?? ?? ?? 48 8B 55 E8 49 8B 06 48 8B 40 60",
+      "offset_note": "virtual slot 53. void(CSC*, std::string const& collectionName, int slot). Guard: this->vtbl[39]() (canInteract); cancels a pending drag list at +0x1020 if a slot is hovered; sel = this->vtbl[58](); [this+0x12C0]->vtbl[12](mgr, sel, SlotData{collection,slot}); refresh 0x1675A50. One subclass copy at 0x151E3F0 (manager at +0x12D0) is excluded by this pattern."
+    },
+    "ContainerScreenController::_handlePlaceAll": {
+      "kind": "function",
+      "rva": "0x169B540",
+      "confidence": "medium",
+      "pattern": "55 41 57 41 56 41 54 56 57 53 48 81 EC F0 00 00 00 48 8D AC 24 80 00 00 00 48 C7 45 68 FE FF FF FF 44 89 C7",
+      "offset_note": "virtual slot 54. void(CSC*, std::string const& collectionName, int slot). Same guard; checks the 'minecraft:item_lock' component and shows the lock notification (slot 76) when the move is not allowed; then [this+0x12C0]->vtbl[11](...)."
+    },
+    "ContainerScreenController::_handlePlaceOne": {
+      "kind": "function",
+      "rva": "0x169B7D0",
+      "confidence": "medium",
+      "pattern": "55 41 57 41 56 41 54 56 57 53 48 83 EC 70 48 8D 6C 24 70 48 C7 45 F8 FE FF FF FF 44 89 C7 48 89 D3 48 89 CE 48 8B 01 48 8B 80 38 01 00 00 ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? 48 8B 55 E8 49 8B 06 48 8B 40 68",
+      "offset_note": "virtual slot 55. Same as slot 53 but manager vtbl[13]."
+    },
+    "ContainerScreenController::_handlePlaceAndCount": {
+      "kind": "function",
+      "rva": "0x169B970",
+      "confidence": "medium",
+      "pattern": "55 41 57 41 56 41 54 56 57 53 48 81 EC B0 00 00 00 48 8D AC 24 80 00 00 00 48 C7 45 28 FE FF FF FF 45 89 CE 44 89 C6",
+      "offset_note": "virtual slot 56. int(CSC*, std::string const& coll, int slot, bool all). Records the hovered slot at +0x1070/+0x1090, calls slot 54 (all=true) or 55, returns how many items left the cursor (+0xEF8)."
+    },
+    "ContainerScreenController::_onContainerSlotHovered": {
+      "kind": "function",
+      "rva": "0x169D0F0",
+      "confidence": "high",
+      "pattern": "41 57 41 56 56 57 53 48 83 EC 60 44 89 C7",
+      "offset_note": "virtual slot 57. void(CSC*, std::string const& collectionName, int slot). Stores the hovered collection in std::string CSC+0x1048 and the slot in int CSC+0x1068 (-1 = none), sets +0x118A=1, then hover text/narration."
+    },
+    "ContainerScreenController::_getSelectedSlotInfo": {
+      "kind": "function",
+      "rva": "0x169D730",
+      "confidence": "medium",
+      "pattern": "41 56 56 57 55 53 48 83 EC 20 48 89 D6 48 89 CB 44 8B 05",
+      "offset_note": "virtual slot 58. Returns a pointer to the selected (cursor/source) slot info; int slot index at +0x20."
+    },
+    "Scoreboard::getDisplayObjective.call": {
+      "kind": "instruction",
+      "rva": "0x689D08C",
+      "offset": 10,
+      "confidence": "high",
+      "pattern": "48 8D 15 ?? ?? ?? ?? 48 89 C1 E8 ?? ?? ?? ?? 48 85 C0 74 09 48 83 38 00 0F 95 C0",
+      "offset_note": "The call to Scoreboard::getDisplayObjective (0x53EB8B0) inside HudSidebar::isSidebarVisible: target = match+10+5+rel32 (rel32 at match+11). The function itself has a byte-identical twin (0xFB46D90), so it cannot be signed directly. DisplayObjective* (Scoreboard*, std::string const& slot); returns null or &node+0x30 = DisplayObjective {Objective const* objective @+0x00, sort order @+0x08}."
+    }
+  }
+}

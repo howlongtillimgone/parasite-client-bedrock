@@ -24,7 +24,7 @@ Each signature has an `Id` in [`Signatures.hpp`](https://github.com/howlongtilli
 
 ```cpp title="client/src/sdk/Signatures.cpp"
 struct BuiltIn { Id id; const char* name; const char* pattern; int offset = 0; };
-// 1.26.70.3 - verified unique with tools/re/sigcheck.py
+// 1.26.71.1 - verified unique with tools/re/sigcheck.py
 constexpr BuiltIn kBuiltIn[] = {
     { Id::PlayerTickWorld, "Player::tickWorld",
       "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 28 02 00 00 48 8D AC 24 80 00 00 00 44 0F 29 95 90 01 00 00" },
@@ -42,7 +42,7 @@ constexpr BuiltIn kBuiltIn[] = {
 | `pattern` | Space-separated hex bytes; `??` is a wildcard byte. Patterns normally start at the function's first byte, with relative call targets and RIP-relative displacements wildcarded so they survive code moving. |
 | `offset` | Added to the match. Used when the only unique pattern is inside the function: `TextPacket::createChat` is found 933 bytes into it. |
 
-The current source has 68 built-in signatures, all for Minecraft 1.26.70.3.
+The current source has 68 built-in signatures, all for Minecraft 1.26.71.1.
 
 ## When a signature is missing
 
@@ -56,7 +56,7 @@ Nothing crashes, and nothing guesses. The client:
 
 ### Version-gated code
 
-Not everything can be a signature. Some parts use fixed addresses checked only for 1.26.70.3: vtables (for example `kGameModeVtblRva` in `sdk/Combat.cpp`), the mob-effect table, and struct offsets inside the game's objects. Those parts run only when the game's file version equals `PC_TESTED_GAME_VERSION` in [`client/src/Version.hpp`](https://github.com/howlongtillimgone/parasite-client-bedrock/blob/main/client/src/Version.hpp); on any other version they report "not available on this game version" and their features are greyed out. Reads through the EnTT registry are also checked at run time (`sdk::playerDataValid()`, the abilities layout calibration) before any feature that writes game data may run.
+Not everything can be a signature. Some parts use fixed addresses checked only for 1.26.71.1: vtables (for example `kGameModeVtblRva` in `sdk/Combat.cpp`), the mob-effect table, and struct offsets inside the game's objects. Those parts run only when the game's file version equals `PC_TESTED_GAME_VERSION` in [`client/src/Version.hpp`](https://github.com/howlongtillimgone/parasite-client-bedrock/blob/main/client/src/Version.hpp); on any other version they report "not available on this game version" and their features are greyed out. Reads through the EnTT registry are also checked at run time (`sdk::playerDataValid()`, the abilities layout calibration) before any feature that writes game data may run.
 
 ## Overrides without rebuilding
 
@@ -91,7 +91,7 @@ The scripts import each other, and Python puts a script's own folder on its path
 
 | Script | What it does | Usage |
 |---|---|---|
-| [`sigcheck.py`](https://github.com/howlongtillimgone/parasite-client-bedrock/blob/main/tools/re/sigcheck.py) | Checks a signature file against the exe: every pattern must match exactly once, every `entt_assure` must resolve to one call target. Prints `OK` or `FAIL` per entry, notes when an RVA has moved, exits with 1 on any failure. | `sigcheck.py $EXE sigs-1.26.70.json` |
+| [`sigcheck.py`](https://github.com/howlongtillimgone/parasite-client-bedrock/blob/main/tools/re/sigcheck.py) | Checks a signature file against the exe: every pattern must match exactly once, every `entt_assure` must resolve to one call target. Prints `OK` or `FAIL` per entry, notes when an RVA has moved, exits with 1 on any failure. | `sigcheck.py $EXE sigs-1.26.71.json` |
 | [`sigmaker.py`](https://github.com/howlongtillimgone/parasite-client-bedrock/blob/main/tools/re/sigmaker.py) | The shortest unique pattern for a function start or an instruction. Relative operands are wildcarded; uniqueness in `.text` is verified. | `sigmaker.py $EXE 0xRVA [--max 96]` |
 | [`anchors.py`](https://github.com/howlongtillimgone/parasite-client-bedrock/blob/main/tools/re/anchors.py) | Finds functions from text the game keeps: function-signature strings in assert descriptors and profiler labels. These survive updates far better than byte patterns. | `anchors.py $EXE "virtual void __cdecl ServerLevel::_subTick(void)"`, or `--grep "MinecraftGame::"` |
 | [`xrefs.py`](https://github.com/howlongtillimgone/parasite-client-bedrock/blob/main/tools/re/xrefs.py) | Index of RIP-relative references and direct calls. Built once per exe (about a minute) and cached in `%TEMP%\parasite_re_cache` (or `$RE_CACHE`). | `xrefs.py $EXE --string "text"`, `--substring`, `--rva 0x...`, `--calls-to 0x...` |
@@ -103,12 +103,12 @@ The scripts import each other, and Python puts a script's own folder on its path
 
 ### Signature files
 
-`tools/re/sigs-1.26.70*.json` are the machine-readable results for 1.26.70.3, one file per area: `sigs-1.26.70.json` (ticks, game, EnTT pools), and `-camera`, `-chat`, `-freecam`, `-gameplay`, `-items`, `-render`, `-ui`. They hold far more than the client uses (callers, alternatives, instructions used to confirm offsets). Every entry looks like this:
+`tools/re/sigs-1.26.71*.json` are the machine-readable results for 1.26.71.1, one file per area: `sigs-1.26.71.json` (ticks, game, EnTT pools), and `-camera`, `-chat`, `-freecam`, `-gameplay`, `-items`, `-render`, `-ui`. They hold far more than the client uses (callers, alternatives, instructions used to confirm offsets). Every entry looks like this:
 
-```json title="tools/re/sigs-1.26.70.json"
+```json title="tools/re/sigs-1.26.71.json"
 "Player::tickWorld": {
   "kind": "function",
-  "rva": "0x3391C00",
+  "rva": "0x33B70C0",
   "confidence": "high",
   "pattern": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 28 02 00 00 48 8D AC 24 80 00 00 00 44 0F 29 95 90 01 00 00",
   "offset_note": "virtual index 179 in three Player-family vtables; ... this=Player*, [this+0x10]=entt registry*, [this+0x18]=EntityId."
@@ -138,8 +138,9 @@ The `FINDINGS*.md` files record what's known about the game's code, with confide
 | [`FINDINGS-4-render.md`](https://github.com/howlongtillimgone/parasite-client-bedrock/blob/main/tools/re/FINDINGS-4-render.md) | Block outline, hurt colour, hand and items, particles, render passes |
 | [`FINDINGS-4-ui.md`](https://github.com/howlongtillimgone/parasite-client-bedrock/blob/main/tools/re/FINDINGS-4-ui.md) | Chat history, scoreboard, the game's own HUD controls, inventory screens |
 | [`FINDINGS-5-freecam.md`](https://github.com/howlongtillimgone/parasite-client-bedrock/blob/main/tools/re/FINDINGS-5-freecam.md) | Where the rendered camera position is set |
+| [`FINDINGS-6-1.26.71.md`](https://github.com/howlongtillimgone/parasite-client-bedrock/blob/main/tools/re/FINDINGS-6-1.26.71.md) | What moved in 1.26.71.1, the new fixed addresses, and how each was checked |
 
-`entt_names-1.26.70.txt` lists every EnTT type name in that build.
+The `sigs-1.26.70*.json` files are the same results for 1.26.70.3; `crashstack.py` uses the files that match the build in the dump. The older findings notes quote addresses from 1.26.70.3. `entt_names-1.26.70.txt` lists every EnTT type name in that build.
 
 ## When Minecraft updates
 
@@ -152,7 +153,7 @@ When a new version comes out, the client still loads. The launcher says the vers
 
     ```powershell
     $EXE = "C:\XboxGames\Minecraft for Windows\Content\Minecraft.Windows.exe"
-    Get-ChildItem tools\re\sigs-1.26.70*.json | ForEach-Object { python tools\re\sigcheck.py $EXE $_.FullName }
+    Get-ChildItem tools\re\sigs-1.26.71*.json | ForEach-Object { python tools\re\sigcheck.py $EXE $_.FullName }
     ```
 
     `entt_assure` entries usually keep working: they only depend on the type name. A pattern that still matches but whose RVA moved is fine; `sigcheck.py` just tells you to update the `rva`.

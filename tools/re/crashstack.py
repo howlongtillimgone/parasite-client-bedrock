@@ -5,7 +5,7 @@
 Prints the exception (code, address, fail-fast reason), the crashing thread's registers, and its call stack, found
 by scanning the stack for return addresses that follow a call instruction. Each frame is shown as module+RVA; for
 Minecraft.Windows.exe also the start of the function it's in (from .pdata) and its name when one of our signature
-files knows it; for ParasiteClient and Windows DLLs the symbol from dbghelp when a matching PDB is found.
+files for that build of the game knows it (addresses differ between builds, so the PE timestamp must match); for ParasiteClient and Windows DLLs the symbol from dbghelp when a matching PDB is found.
 --disasm N disassembles N instructions before each game call site (default 6).
 Release builds name only the PDB's file, not its folder, so PDBs are looked for next to the DLL, in this repository's
 bin\\Release and bin\\Debug, and in each --symbols DIR (for example an unzipped ParasiteClient-x.y.z-symbols.zip).
@@ -17,6 +17,7 @@ import ctypes
 import glob
 import json
 import os
+import re
 import struct
 import sys
 
@@ -169,12 +170,16 @@ class Symbols:
         return None
 
 
-def known_game_functions():
+def known_game_functions(timestamp):
+    """Function start -> name, from the signature files made for the game build with this PE timestamp."""
     names = {}
     for f in glob.glob(os.path.join(HERE, 'sigs-*.json')):
         try:
             d = json.load(open(f, encoding='utf-8'))
         except Exception:
+            continue
+        built = re.search(r'PE timestamp 0x([0-9A-Fa-f]{8})', d.get('notes', ''))
+        if not built or int(built[1], 16) != timestamp:
             continue
 
         def walk(o):
@@ -193,6 +198,10 @@ def known_game_functions():
                     walk(x)
         walk(d)
     return names
+
+
+def pe_timestamp(p):
+    return struct.unpack_from('<I', p.m, struct.unpack_from('<I', p.m, 0x3C)[0] + 8)[0]
 
 
 def is_call_before(code, ret):
@@ -223,20 +232,27 @@ def main():
     search = [os.path.abspath(x) for x in a.symbols] + [os.path.join(repo, 'bin', c) for c in ('Release', 'Debug')]
     syms = Symbols(';'.join(x for x in search if os.path.isdir(x)))
     pes = {}
-    game_names = known_game_functions()
+    game_ts = next((ts for _, _, name, ts in d.modules if name.lower().endswith('minecraft.windows.exe')), 0)
+    game_names = known_game_functions(game_ts)
+    if game_ts and not game_names:
+        print(f"No signature file for this build of the game (PE timestamp 0x{game_ts:08X}): its functions won't be named.")
     md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_64)
 
     def pe_for(name):
         if name in pes:
             return pes[name]
         p = None
-        for cand in (name, GAME_FALLBACK if name.lower().endswith('minecraft.windows.exe') else None):
+        game = name.lower().endswith('minecraft.windows.exe')
+        for cand in (name, GAME_FALLBACK if game else None):
             if cand and os.path.exists(cand):
                 try:
                     p = PE(cand)
-                    break
                 except OSError:
-                    pass
+                    continue
+                if game and pe_timestamp(p) != game_ts:
+                    print("The installed game isn't the build that crashed, so most game frames can't be checked and are left out.")
+                    p = None
+                break
         pes[name] = p
         return p
 

@@ -9,8 +9,8 @@
 
 namespace pc::sdk::chat {
 namespace {
-constexpr uintptr_t kLocalPlayerVtblRva = 0x10428D40;
-constexpr uintptr_t kClientInstanceVtblRva = 0x105B31B0;
+constexpr uintptr_t kLocalPlayerVtblRva = 0x10450F70;
+constexpr uintptr_t kClientInstanceVtblRva = 0x105DB3E0;
 constexpr size_t kPlayerNameOff = 0xC00, kClientInstanceOff = 0xDB0, kDeathMessageOff = 0x1178, kPacketSenderOff = 0x200;
 constexpr size_t kMsgAuthor = 0x08, kMsgText = 0x28;
 
@@ -167,11 +167,11 @@ bool signedChatOn() {
 bool g_toldSigned = false;
 
 // ---- the chat box's own send (ScreenModel::sendChatMessage), on a live screen model ----
-// Screen models of this class carry two vtables (0x10311CF0 at +0, 0x10311DD0 at +8, set by their constructor
-// 0x15E0BD0). The HUD's model lives as long as you're in a world. They're found by a background memory search and
+// Screen models of this class carry two vtables (0x10339F20 at +0, 0x1033A000 at +8, set by their constructor
+// 0x1605B60). The HUD's model lives as long as you're in a world. They're found by a background memory search and
 // checked again on the game's own thread right before each use: same vtables, +0x58 = your client instance with a
 // live handle at +0x48, and +0x198/+0x1A8 = a live handle to the chat client. See FINDINGS-3-chat.md section 7.
-constexpr uintptr_t kModelVtblRva = 0x10311CF0, kModelVtbl2Rva = 0x10311DD0;
+constexpr uintptr_t kModelVtblRva = 0x10339F20, kModelVtbl2Rva = 0x1033A000;
 using ScreenSend_t = bool (*)(void* model, const std::string* msg);
 std::mutex g_modelMutex;
 std::vector<uintptr_t> g_models;

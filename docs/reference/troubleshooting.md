@@ -67,7 +67,7 @@ A greyed-out card says *Unavailable:* and a reason. Hover it in the launcher or 
 
 ### Game version mismatch
 
-Home shows the game's version with *tested* (green) or *not tested - some features may be greyed out* (gold), and Diagnostics shows the same. Parasite Client is tested with **1.26.70.3**.
+Home shows the game's version with *tested* (green) or *not tested - some features may be greyed out* (gold), and Diagnostics shows the same. Parasite Client is tested with **1.26.71.1**.
 
 On another version the client still loads. Anything whose game data it can't find is greyed out with the reason, and Diagnostics → **Game data** lists what's missing. If the mode gate's own data is missing, the mode stays SERVER: safe features only.
 

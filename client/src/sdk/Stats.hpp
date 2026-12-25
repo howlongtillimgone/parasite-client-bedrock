@@ -4,13 +4,14 @@
 #include <vector>
 
 // Your player's stats and items, read inside your player's own tick (client thread) and kept as a snapshot
-// for the HUD. Read-only. Layouts: tools/re/FINDINGS-3-items.md (1.26.70.3); every read is checked first.
+// for the HUD. Read-only. Layouts: tools/re/FINDINGS-3-items.md (1.26.70.3 and 1.26.71.1); every read is checked first.
 namespace pc::sdk::stats {
 
 struct ItemInfo {
     std::string name;          // "minecraft:diamond_sword", empty = nothing
     int count = 0;
     int damage = 0, maxDamage = 0;   // maxDamage 0 = no durability
+    int aux = 0;               // sub-type (potion kind, tipped arrow...)
     bool empty() const { return name.empty() || count <= 0; }
     float durability() const { return maxDamage > 0 ? 1.f - (float)damage / maxDamage : 1.f; }
     std::string shortName() const;   // "Diamond Sword"

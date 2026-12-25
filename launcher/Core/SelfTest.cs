@@ -69,7 +69,7 @@ namespace Parasite.Launcher.Core
             Directory.CreateDirectory(outDir);
             Paths.Init(Path.Combine(outDir, "data"));
             Settings.ReduceMotion = true;   // still frames
-            Worker.Fake = new GameState { Installed = true, Version = "1.26.70.3", Pid = 4242, ClientLoaded = true, WindowReady = true, GraphicsReady = true };
+            Worker.Fake = new GameState { Installed = true, Version = Game.TestedVersion, Pid = 4242, ClientLoaded = true, WindowReady = true, GraphicsReady = true };
             // A client with favourites but none starred yet: the launcher's old Home pins become favourites, once.
             Settings.PinsMoved = false;
             ClientLink.FakeState = Fake("SINGLE-PLAYER", favs: new string[0]);
@@ -285,7 +285,7 @@ namespace Parasite.Launcher.Core
                 UpdateChecks(w, outDir);
 
                 ClientLink.FakeState = null;
-                Worker.Fake = new GameState { Installed = true, Version = "1.26.70.3" };
+                Worker.Fake = new GameState { Installed = true, Version = Game.TestedVersion };
                 w.Navigate("features"); Pump(300);
                 Check(fp.CardIds.Count() == 0, "no client: no feature cards");
                 Shot((FrameworkElement)w.Content, Path.Combine(outDir, "7-features-offline.png"));
@@ -542,7 +542,7 @@ namespace Parasite.Launcher.Core
             };
             return new Dictionary<string, object>
             {
-                ["client"] = Updater.CurrentText, ["game"] = "1.26.70.3", ["mode"] = mode,
+                ["client"] = Updater.CurrentText, ["game"] = Game.TestedVersion, ["mode"] = mode,
                 ["modeReason"] = sp ? "your world, alone" : mode == "HOSTED" ? "your world, others present" : "no local world open",
                 ["hudEdit"] = false,
                 ["theme"] = theme ?? (oldClient ? new Dictionary<string, object> { ["hudBg"] = 0.42, ["scale"] = 1.0 } : Theme(0, true, true, true)),

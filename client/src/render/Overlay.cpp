@@ -41,6 +41,8 @@ std::atomic<bool> g_shutdownDone{false};
 HANDLE g_shutdownEvent = nullptr;
 std::atomic<bool> g_hidden{false};
 std::atomic<bool> g_screenshotRequested{false};
+float g_fpsLimit = 0.f;              // this frame's limit, 0 = none (render thread)
+LONGLONG g_pacedAt = 0;              // when the last limited frame was let through
 
 // ---------------------------------------------------------------- captured D3D12 queues
 struct QueueSeen { ID3D12CommandQueue* q; uint64_t count; };
@@ -577,9 +579,26 @@ void onPresent(IDXGISwapChain* sc, UINT flags) {
     if (g.api == Api::D3D12) render12(wantShot); else render11(wantShot);
 }
 
+// Waits until the next frame is due when a feature asked for a limit. Runs after onPresent, so no lock is held.
+void paceFrame() {
+    const float fps = std::exchange(g_fpsLimit, 0.f);
+    LARGE_INTEGER t;
+    QueryPerformanceCounter(&t);
+    if (fps <= 0.f) { g_pacedAt = 0; return; }
+    if (g_pacedAt) {
+        const LONGLONG due = g_pacedAt + (LONGLONG)(g_qpf.QuadPart / std::clamp(fps, 5.f, 240.f));
+        while (t.QuadPart < due && !g_shutdownRequested) {
+            const DWORD ms = (DWORD)((due - t.QuadPart) * 1000 / g_qpf.QuadPart);
+            Sleep(std::clamp<DWORD>(ms, 1, 50));
+            QueryPerformanceCounter(&t);
+        }
+    }
+    g_pacedAt = t.QuadPart;
+}
+
 template <int N>
 HRESULT STDMETHODCALLTYPE hk_Present(IDXGISwapChain* sc, UINT sync, UINT flags) {
-    if (++t_depth == 1) onPresent(sc, flags);
+    if (++t_depth == 1) { onPresent(sc, flags); paceFrame(); }
     const HRESULT hr = o_present[N](sc, sync, flags);
     --t_depth;
     return hr;
@@ -587,7 +606,7 @@ HRESULT STDMETHODCALLTYPE hk_Present(IDXGISwapChain* sc, UINT sync, UINT flags) 
 
 template <int N>
 HRESULT STDMETHODCALLTYPE hk_Present1(IDXGISwapChain1* sc, UINT sync, UINT flags, const DXGI_PRESENT_PARAMETERS* p) {
-    if (++t_depth == 1) onPresent(sc, flags);
+    if (++t_depth == 1) { onPresent(sc, flags); paceFrame(); }
     const HRESULT hr = o_present1[N](sc, sync, flags, p);
     --t_depth;
     return hr;
@@ -717,6 +736,7 @@ bool install(const Callbacks& callbacks) {
 }
 
 void requestShutdown() { g_shutdownRequested = true; }
+void requestFpsLimit(float fps) { if (fps > 0.f) g_fpsLimit = g_fpsLimit > 0.f ? std::min(g_fpsLimit, fps) : fps; }
 
 bool waitShutdown(DWORD timeoutMs) {
     if (!g_shutdownEvent) return true;

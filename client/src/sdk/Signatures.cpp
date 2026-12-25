@@ -17,7 +17,7 @@ namespace {
 std::vector<Entry> g_entries;
 
 struct BuiltIn { Id id; const char* name; const char* pattern; int offset = 0; };
-// 1.26.70.3 - verified unique with tools/re/sigcheck.py
+// 1.26.71.1 - verified unique with tools/re/sigcheck.py
 constexpr BuiltIn kBuiltIn[] = {
     { Id::PlayerTickWorld, "Player::tickWorld",
       "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 28 02 00 00 48 8D AC 24 80 00 00 00 44 0F 29 95 90 01 00 00" },
@@ -71,7 +71,7 @@ constexpr BuiltIn kBuiltIn[] = {
       "55 56 57 53 48 81 EC F8 00 00 00 48 8D AC 24 80 00 00 00 48 C7 45 70 FE FF FF FF 48 8B 01" },
     { Id::ChatScreenSend, "ScreenModel::sendChatMessage",
       "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 28 03 00 00 48 8D AC 24 80 00 00 00 48 C7 85 A0 02 00 00 FE FF FF FF 48 89 95 88 02 00 00" },
-    // Round 2 (tools/re/FINDINGS-4-*.md, sigs-1.26.70-{gameplay,ui,render,items}.json), each checked with sigcheck.py
+    // Round 2 (tools/re/FINDINGS-4-*.md, sigs-1.26.71-{gameplay,ui,render,items}.json), each checked with sigcheck.py
     { Id::GmContinueBuild, "GameMode::continueBuildBlock",
       "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 28 01 00 00 48 8D AC 24 80 00 00 00 44 0F 29 85 90 00 00 00 0F 29 BD 80 00 00 00 0F 29 75 70 48 C7 45 68 FE FF FF FF 45 89 CE" },
     { Id::GmUseItem, "GameMode::useItem",
