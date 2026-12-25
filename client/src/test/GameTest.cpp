@@ -1,6 +1,7 @@
 #include "pch.hpp"
 #include "test/GameTest.hpp"
 #include "core/GameInfo.hpp"
+#include "core/GameOptions.hpp"
 #include "core/Log.hpp"
 #include "core/Paths.hpp"
 #include "gate/ModeGate.hpp"
@@ -66,6 +67,7 @@ uint64_t g_startMs = 0;
 // scratch values shared between a step's begin and end
 sdk::camera::Counters g_c0;
 uint64_t g_u0 = 0, g_u1 = 0;
+bool g_sneaked = false, g_focusLost = false;
 float g_f0 = 0;
 std::vector<Module*> g_queue;
 sdk::render::Counters g_rc0{};
@@ -158,11 +160,17 @@ void buildSteps() {
             const bool lazy = it.detail.find("not used yet") != std::string::npos || it.detail.find("not searched yet") != std::string::npos;
             add(it.found ? R::Pass : (lazy || !live) ? R::Skip : R::Fail, "Setup", it.name, !it.found && !live && !lazy ? it.detail + " (needs a world)" : it.detail);
         }
-        add(R::Pass, "Setup", "game input", input::gameinput::status());
         check(postfx::supported(), "Setup", "screen effects (DirectX 11)", postfx::status());
         const auto snap = gate::snapshot();
         add(R::Pass, "Setup", "mode", std::format("{} ({})", gate::modeName(snap.mode), snap.reason));
     }, nullptr, nullptr });
+    // Hooking a GameInput version the game doesn't use looks fine but does nothing, so count what really arrives.
+    g_steps.push_back({ "Setup", "the game reads the mouse through the client", 20, [] { g_u0 = input::gameinput::counters().mouseReads; }, nullptr, [] {
+        const std::string status = input::gameinput::status();
+        const uint64_t reads = input::gameinput::counters().mouseReads - g_u0;
+        if (status == "not checked yet") add(R::Skip, "Setup", "game input", "no mouse movement yet, so it couldn't be checked");
+        else check(reads > 0, "Setup", "game input (Sensitivity, CPS Limiter, Disable Mouse Wheel, Quick Wheel)", std::format("{}; {} mouse readings in 20 frames", status, reads));
+    } });
 
     if (!inWorld()) return;   // the rest needs a world
 
@@ -317,24 +325,47 @@ void buildSteps() {
         } });
         g_steps.push_back({ "Inventory", "move an item to an empty slot and back", 30, [] { sdk::gameplay::requestSwapTest(); }, nullptr, [] {
             const auto r = sdk::gameplay::swapTest();
-            check(r.done && r.ok, "Inventory", "an item moved to another slot and back (Hotbar Refill)", r.done ? r.detail : "the in-game server didn't tick");
+            const char* what = "an item moved to another slot and back (Hotbar Refill)";
+            if (r.done && !r.tried) add(R::Skip, "Inventory", what, r.detail);
+            else check(r.ok, "Inventory", what, r.done ? r.detail : "the in-game server didn't tick");
         } });
         g_steps.push_back({ "Movement", "safe walk looks at the ground, standing and sneaking", 80, [] {
+                g_sneaked = g_focusLost = false;
                 g_u0 = features::safeWalkScan().scans;
                 if (Module* m = find("move.safewalk"); m && m->available()) m->setEnabled(true);
             },
             [](int f) {
                 if (f == 35) { const auto s = features::safeWalkScan(); g_u1 = s.edges; g_f0 = s.feet; }
-                if (f >= 36) input::gameinput::frameTweaks().hold(VK_SHIFT);   // sneak for the second half
+                if (f < 36) return;
+                const int key = gameoptions::key("sneak", VK_SHIFT);
+                input::gameinput::frameTweaks().hold(key > 0 && key < 256 ? key : VK_SHIFT);   // sneak for the second half
+                g_focusLost |= !input::gameplayFocus();   // held keys are let go in a screen or another window
+                g_sneaked = sdk::gameplay::localFlags().sneaking;
             },
             [] {
                 const auto s = features::safeWalkScan();
                 if (Module* m = find("move.safewalk"); m && !g_wasEnabled["move.safewalk"]) m->setEnabled(false);
                 if (!sdk::localPlayer().onGround) add(R::Skip, "Movement", "Safe Walk checks the ground around you", "you weren't standing on the ground");
                 else check(s.scans > g_u0, "Movement", "Safe Walk checks the ground around you", std::format("{} checks, {}", s.scans - g_u0, s.edges ? "a drop next to you" : "no drop next to you"));
+                const char* held = "a held sneak key reaches the game (Toggle Sneak, Safe Walk)";
+                const char* floor = "Safe Walk sees the same floor while you sneak";
+                if (!sdk::localPlayer().onGround || g_focusLost) {
+                    const char* why = g_focusLost ? "Minecraft wasn't in front, or a screen was open" : "you weren't standing on the ground";
+                    add(R::Skip, "Movement", held, why);
+                    add(R::Skip, "Movement", floor, why);
+                    return;
+                }
+                check(g_sneaked, "Movement", held, std::format("sneaking {}, {} key presses given to the game so far", g_sneaked, input::gameinput::counters().keysHeld));
                 // If sneaking changed where it thinks the floor is, it could hold sneak for ever.
-                if (sdk::localPlayer().onGround) check(std::abs(s.feet - g_f0) < 0.05f && s.edges == g_u1, "Movement", "Safe Walk sees the same floor while you sneak",
-                      std::format("feet {:.2f} then {:.2f}, edges {:X} then {:X}, sneaking {}", g_f0, s.feet, g_u1, s.edges, sdk::gameplay::localFlags().sneaking));
+                check(g_sneaked && std::abs(s.feet - g_f0) < 0.05f && s.edges == g_u1, "Movement", floor,
+                      std::format("feet {:.2f} then {:.2f}, edges {:X} then {:X}, sneaking {}", g_f0, s.feet, g_u1, s.edges, g_sneaked));
+            } });
+        g_steps.push_back({ "Movement", "the sneak key is let go again", 40, nullptr, nullptr, [] {
+                const char* what = "a held key is let go again";
+                if (!g_sneaked) { add(R::Skip, "Movement", what, "it wasn't held in the step before"); return; }
+                Module* sneak = find("input.togglesneak"), *walk = find("move.safewalk");
+                if ((sneak && sneak->enabled()) || (walk && walk->enabled())) add(R::Skip, "Movement", what, "Toggle Sneak or Safe Walk is on, so it may be held on purpose");
+                else check(!sdk::gameplay::localFlags().sneaking, "Movement", what, sdk::gameplay::localFlags().sneaking ? "still sneaking" : "standing again");
             } });
         g_steps.push_back({ "World", "portal calculator and path trail", 40, [] {
                 for (const char* id : { "world.portalcalc", "vision.trail" }) if (Module* m = find(id)) m->setEnabled(true);
@@ -539,12 +570,13 @@ void buildSteps() {
         [] {
             const auto ids = ui::wheel::slotIds();
             check(ui::wheel::isOpen(), "HUD", "quick wheel opens", ui::wheel::isOpen() ? std::format("{} slots", ids.size()) : "it closed: " + ui::wheel::lastCloseReason());
-            Module* clock = find("hud.clock");
-            const bool before = clock && clock->enabled();
-            const bool inSlots = std::find(ids.begin(), ids.end(), "hud.clock") != ids.end();
-            const bool acted = inSlots && ui::wheel::testToggle("hud.clock");
-            check(acted && clock->enabled() != before, "HUD", "quick wheel switches a favourite", std::format("Clock {} -> {}", before ? "on" : "off", clock && clock->enabled() ? "on" : "off"));
-            if (clock && clock->enabled() != before) clock->setEnabled(before);
+            // Your own favourites come first and the wheel only has 8 places, so use whichever HUD item is on it.
+            const auto slot = std::find_if(ids.begin(), ids.end(), [](const std::string& id) { const Module* m = find(id.c_str()); return id.starts_with("hud.") && m && !m->isAction(); });
+            if (Module* m = slot != ids.end() ? find(slot->c_str()) : nullptr) {
+                const bool before = m->enabled(), acted = ui::wheel::testToggle(m->id());
+                check(acted && m->enabled() != before, "HUD", "quick wheel switches a favourite", std::format("{} {} -> {}", m->name(), before ? "on" : "off", m->enabled() ? "on" : "off"));
+                if (m->enabled() != before) m->setEnabled(before);
+            } else add(R::Skip, "HUD", "quick wheel switches a favourite", "no HUD feature is among the first 8 favourites");
             ui::wheel::testOpen(false);
             check(!ui::wheel::isOpen(), "HUD", "quick wheel closes (the game gets its mouse back)");
             for (auto& [m, was] : g_favs) m->setFavourite(was);
@@ -574,7 +606,7 @@ void buildSteps() {
         } });
     g_steps.push_back({ "Overlay", "frame rate held at 30", 50, nullptr, [](int) { overlay::requestFpsLimit(30.f); }, [] {
         const float fps = overlay::status().fps;
-        check(fps > 5.f && fps < 34.f, "Overlay", "frame limit for the background (Background FPS Saver)", std::format("{:.0f} fps with a limit of 30", fps));
+        check(fps > 26.f && fps < 34.f, "Overlay", "frame limit for the background (Background FPS Saver)", std::format("{:.0f} fps with a limit of 30", fps));
     } });
     g_steps.push_back({ "Overlay", "splash", 80, [] { g_u0 = ui::splash::shownCount(); ui::splash::play(); },
         [](int f) { if (f == 70) shot("splash"); },

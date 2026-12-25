@@ -77,7 +77,7 @@ quality-of-life features. You can't switch that off, by design.
 
     ---
 
-    3,123 gate and feature-logic checks, a launcher self-test, and an in-game test that drives every hook and feature in your
+    3,172 gate and feature-logic checks, a launcher self-test, and an in-game test that drives every hook and feature in your
     own world.
 
     [:octicons-arrow-right-24: Testing](dev/testing.md)

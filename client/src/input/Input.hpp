@@ -1,4 +1,5 @@
 #pragma once
+#include <bitset>
 #include <cstdint>
 #include <string>
 #include <windows.h>
@@ -20,6 +21,12 @@ bool gameplayFocus();                 // game in front and cursor hidden: playin
 bool keyDown(int vk);
 float cps(int button);                // clicks in the last second, 0 = left, 1 = right
 void recordClick(int button);         // for synthetic clicks (not counted from game input)
+
+// Keys the game should see held down, and keys it should see released, whatever you're really pressing (plain VK_SHIFT,
+// VK_CONTROL and VK_MENU, not the left/right ones). Render thread, once per frame.
+struct KeyWish { std::bitset<256> held, hidden; bool operator==(const KeyWish&) const = default; };
+void wishKeys(const KeyWish& w);
+uint64_t heldKeyPresses();            // key presses given to the game for held keys (self-test)
 
 // Movement keys for game-thread features, refreshed every frame. Zero unless you're playing (no menu/chat open).
 namespace keys { enum : uint32_t { W = 1, A = 2, S = 4, D = 8, Jump = 16, Sneak = 32, Sprint = 64, Playing = 128 }; }

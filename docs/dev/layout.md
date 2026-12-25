@@ -68,7 +68,7 @@ parasite-client-bedrock/
 │       │   ├── QuickWheel.cpp       The Quick Wheel
 │       │   ├── Splash.cpp           The loading splash
 │       │   └── Diagnostics.cpp      The in-game Diagnostics page
-│       ├── input/                   Window subclass, raw input and GameInput blocking, keys, CPS
+│       ├── input/                   Window subclass, raw input and GameInput blocking, held and hidden keys, CPS
 │       ├── net/                     Read-only socket watch: server joins, ping, disconnects, host names
 │       ├── ipc/                     IpcServer: the launcher's named pipe
 │       └── test/                    GameTest.cpp: the in-game self-test

@@ -1,7 +1,7 @@
 #pragma once
 #include <string>
 
-// Hides mouse movement, clicks and keys from the game's GameInput readings while the menu is open.
+// Hides the mouse and keyboard from the game while the menu is open, and applies the input features' tweaks.
 namespace pc::input::gameinput {
     bool tryInstall();            // safe to call repeatedly; checks the reading layout before hooking
     void setBlocked(bool blocked);
@@ -23,6 +23,6 @@ namespace pc::input::gameinput {
     Tweaks& frameTweaks();
     void commitTweaks();
     void takeMouseMotion(float& dx, float& dy);   // raw mouse movement since the last call
-    struct Counters { uint64_t mouseReads, keyReads, keysAdded, keysHidden; int keysLearned; };
+    struct Counters { uint64_t mouseReads, keyReads, keysHeld; };   // readings the game took here; presses sent for held keys
     Counters counters();                          // self-test
 }

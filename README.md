@@ -65,7 +65,7 @@ area where every new release is posted.
   launcher on <kbd>Right Shift</kbd>. Favourites, profiles and key binds are shared between all three.
 - **Built to survive updates.** Game functions are found by byte signature when the client loads. When an update
   moves something, only the features that need it grey out, each with a reason. The rest keep working.
-- **Tested in the real game.** 3,123 gate and feature-logic checks, a launcher self-test, and an in-game test that drives every hook
+- **Tested in the real game.** 3,172 gate and feature-logic checks, a launcher self-test, and an in-game test that drives every hook
   and feature in your own world, with a crash catcher if anything goes wrong.
 - **No game files changed.** The client loads into the running game and unloads cleanly. Nothing is installed into
   Minecraft, and the client itself sends nothing over the internet.
@@ -185,7 +185,7 @@ This builds `ParasiteClient.dll`, `ParasiteLauncher.exe` and `GateTests.exe`. Yo
 
 | Test | Command | What it checks |
 |---|---|---|
-| Gate tests | runs at the end of `build.ps1` | 3,123 checks: the mode gate's logic (every mode, scope and transition) and the decisions some features make |
+| Gate tests | runs at the end of `build.ps1` | 3,172 checks: the mode gate's logic (every mode, scope and transition) and the decisions some features make |
 | Launcher self-test | `ParasiteLauncher.exe --selftest <folder>` | Opens the launcher off-screen with made-up states, checks what shows and what it sends, and saves a picture of each page |
 | In-game test | `ParasiteLauncher.exe --gametest` | In one of your own worlds: drives every hook and switches each feature on and off, with pictures and a report in `data\selftest`. Watches for crashes and saves a dump |
 

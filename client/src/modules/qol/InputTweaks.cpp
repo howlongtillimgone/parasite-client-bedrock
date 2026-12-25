@@ -1,6 +1,6 @@
 // Input features (QoL): toggle sprint, toggle sneak, sensitivity, no mouse wheel, click limiter, centre cursor.
-// They change what the game reads from GameInput (input/GameInputBlock.cpp), the same as holding a key or
-// moving the mouse less; nothing else in the game is touched.
+// They change what the game is told about your mouse and keys (input/GameInputBlock.cpp, input/Input.cpp), the same as
+// holding a key or moving the mouse less; nothing else in the game is touched.
 #include "pch.hpp"
 #include "modules/Registry.hpp"
 #include "modules/HudText.hpp"

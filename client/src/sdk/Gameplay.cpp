@@ -403,7 +403,8 @@ static SwapTest runSwapTest(PlayerTick& t) {
     if (!readInventory(t, before)) { r.detail = "your server-side inventory isn't readable"; return r; }
     int full = -1, empty = -1;
     for (int i = 35; i >= 0; --i) (before.slots[i].empty() ? empty : full) = i;
-    if (full < 0 || empty < 0) { r.ok = true; r.detail = "not tried: it needs one item and one empty slot"; return r; }
+    if (full < 0 || empty < 0) { r.detail = "it needs one item and one empty slot in your inventory"; return r; }
+    r.tried = true;
     const auto same = [](const stats::ItemInfo& a, const stats::ItemInfo& b) { return a.empty() == b.empty() && a.name == b.name && a.count == b.count && a.aux == b.aux; };
     const bool there = swapSlots(t, full, empty) && readInventory(t, moved) && moved.slots[full].empty() && same(moved.slots[empty], before.slots[full]);
     const bool back = swapSlots(t, empty, full) && readInventory(t, after) && after.slots[empty].empty() && same(after.slots[full], before.slots[full]);

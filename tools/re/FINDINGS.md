@@ -93,7 +93,7 @@ Fallbacks: hook `assure<StateVectorComponent>` (`0xC66980`, 240 call sites, ever
 
 ## Input (found during milestone A testing)
 
-Minecraft GDK reads mouse and keyboard through GameInput (`GameInputRedist.dll` 4.0.306, out-of-process raw input via `GameInputRawInputProxy.exe`). In-process `GetRawInputData`/`GetRawInputBuffer` hooks never fire. The game window still receives legacy `WM_KEYDOWN`/`WM_LBUTTONDOWN`. The game gets the API through `GameInputCreate`.
+Minecraft GDK reads the mouse through GameInput (`GameInputRedist.dll` 4.0.306, out-of-process raw input via `GameInputRawInputProxy.exe`). In-process `GetRawInputData`/`GetRawInputBuffer` hooks never fire. The game window still receives legacy `WM_KEYDOWN`/`WM_LBUTTONDOWN`. Ordinary key presses come from those window messages, and the mouse from GameInput **v2**, not the v0 object that `GameInputCreate` returns: see "Input" in [FINDINGS-6](FINDINGS-6-1.26.71.md).
 
 ## Runtime checks, in order
 

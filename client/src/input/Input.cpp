@@ -1,6 +1,7 @@
 #include "pch.hpp"
 #include "input/Input.hpp"
 #include "input/GameInputBlock.hpp"
+#include "input/InputLogic.hpp"
 #include "core/Hooks.hpp"
 #include "core/Log.hpp"
 #include "render/Overlay.hpp"
@@ -130,9 +131,32 @@ void click(int button, bool raw) {
     g_clicks[button].push_back(now);
 }
 
+// Held and hidden keys (Toggle Sneak, Safe Walk, Freecam...). The game follows the key messages its window gets, so the
+// extra ones go to its own window procedure, on its window thread, exactly like real ones.
+UINT g_keyWishMsg = 0;                    // set in attach()
+std::mutex g_wishMutex;
+KeyWish g_wish;
+logic::KeyFeed g_keyFeed;                 // window thread only
+std::atomic<uint64_t> c_heldPresses{0};
+
+LPARAM keyMessageBits(uint8_t vk, bool down) {
+    return (LPARAM)(1u | ((MapVirtualKeyW(vk, MAPVK_VK_TO_VSC) & 0xFFu) << 16) | (down ? 0u : 0xC0000000u));
+}
+
+void applyKeyWish(HWND h, WNDPROC orig) {
+    KeyWish w;
+    { std::lock_guard lock(g_wishMutex); w = g_wish; }
+    const auto physical = [](int vk) { return gameForeground() && keyDown(vk); };
+    for (const auto& e : g_keyFeed.wish(w.held, w.hidden, physical)) {
+        if (e.down && w.held[e.vk]) ++c_heldPresses;
+        if (orig) CallWindowProcW(orig, h, e.down ? WM_KEYDOWN : WM_KEYUP, e.vk, keyMessageBits(e.vk, e.down));
+    }
+}
+
 LRESULT CALLBACK hkWndProc(HWND h, UINT msg, WPARAM w, LPARAM l) {
     WNDPROC orig = origFor(h);
     const bool open = g_menuOpen;
+    if (msg == g_keyWishMsg && msg) { applyKeyWish(h, orig); return 0; }
     switch (msg) {
     case WM_INPUT: {
         RAWINPUT ri{};
@@ -170,9 +194,11 @@ LRESULT CALLBACK hkWndProc(HWND h, UINT msg, WPARAM w, LPARAM l) {
             if (msg == WM_SYSKEYDOWN && w == VK_F4) break;    // Alt+F4 still closes the game
             return 0;
         }
+        if (w < 256 && !(msg == WM_SYSKEYDOWN && w == VK_F4) && !g_keyFeed.pass((uint8_t)w, true)) return 0;
         break;
     case WM_KEYUP: case WM_SYSKEYUP:
         if (open) push({ Event::Type::Key, (int)w, 0 });
+        if (w < 256 && !g_keyFeed.pass((uint8_t)w, false)) return 0;   // still held for you
         break;
     case WM_CHAR:
         if (open) { push({ Event::Type::Char, (int)w, 0 }); return 0; }
@@ -259,6 +285,7 @@ bool cursorShowing() {
 void attach(HWND swapchainWindow) {
     if (g_hwnd) return;
     g_hwnd = swapchainWindow;
+    g_keyWishMsg = RegisterWindowMessageW(L"ParasiteClient.KeyWish");
     subclass(swapchainWindow);
     HWND root = GetAncestor(swapchainWindow, GA_ROOT);
     if (root && root != swapchainWindow) subclass(root);
@@ -276,12 +303,16 @@ void attach(HWND swapchainWindow) {
 
 void detach() {
     if (g_menuOpen) setMenuOpen(false);
+    KeyWish last;
+    { std::lock_guard lock(g_wishMutex); std::swap(last, g_wish); }
     for (auto& s : g_subs) {
         if (reinterpret_cast<WNDPROC>(GetWindowLongPtrW(s.hwnd, GWLP_WNDPROC)) == &hkWndProc)
             SetWindowLongPtrW(s.hwnd, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(s.orig));
         else
             log::warn("Input: window 0x{:X} was re-subclassed by the game; leaving it", (uintptr_t)s.hwnd);
     }
+    // Let go of keys held for you. Posted after the window has its own procedure back, so nothing keeps these from the game.
+    for (int vk = 1; vk < 256; ++vk) if (last.held[vk]) PostMessageW(g_hwnd, WM_KEYUP, (WPARAM)vk, keyMessageBits((uint8_t)vk, false));
     // g_subs is kept: a message already inside hkWndProc may still need its original.
 }
 
@@ -305,6 +336,20 @@ void setMenuOpen(bool open) {
 }
 
 bool menuOpen() { return g_menuOpen; }
+
+void wishKeys(const KeyWish& w) {
+    static uint64_t sentAt = 0;
+    const uint64_t now = GetTickCount64();
+    {
+        // Held keys are pressed again now and then, like a real key repeating, in case the game dropped them.
+        std::lock_guard lock(g_wishMutex);
+        if (!g_hwnd || (w == g_wish && !(w.held.any() && now - sentAt > 250))) return;
+        g_wish = w;
+    }
+    sentAt = now;
+    PostMessageW(g_hwnd, g_keyWishMsg, 0, 0);
+}
+uint64_t heldKeyPresses() { return c_heldPresses; }
 
 void preFrame() {
     {

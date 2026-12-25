@@ -42,7 +42,7 @@ struct Probe { bool done = false, inventory = false; int selected = -1, filled =
 void requestProbe();
 Probe probe();
 // Self-test: swaps a filled slot with an empty one and back, on the next host tick, checking the items each time.
-struct SwapTest { bool done = false, ok = false; std::string detail; };
+struct SwapTest { bool done = false, tried = false, ok = false; std::string detail; };
 void requestSwapTest();
 SwapTest swapTest();
 // Blocks placed through placeBlock() this session (newest last), and breaking blocks again (your own worlds only).

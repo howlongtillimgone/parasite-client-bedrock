@@ -183,10 +183,11 @@ While the menu or the HUD editor is open (`input::setMenuOpen(true)`), the game 
 |---|---|
 | Window messages | Mouse and key messages go to ImGui and are swallowed. Key-ups and button-ups always pass, so nothing sticks. Alt+F4 still closes the game. |
 | Raw input (`WM_INPUT`, `GetRawInputData`, `GetRawInputBuffer`) | Mouse events are emptied and key presses become releases, whichever thread reads them. |
-| GameInput readings | Report no mouse movement, buttons or keys, with no jump in position when the screen closes (`input::gameinput::setBlocked`). |
+| GameInput readings | Report no mouse movement or buttons, with no jump in position when the screen closes (`input::gameinput::setBlocked`). |
+| Keys already down | Released for the game when the screen opens, and pressed again when it closes if you're still holding them (`KeyFeed` in `input/InputLogic.hpp`). |
 | Cursor | Released from the game's clip and centred once; the game's own `SetCursorPos` calls are ignored. The game's clip is put back afterwards. |
 
-The Quick Wheel blocks only the GameInput path (`setWheelBlocked`) and reads the raw mouse motion itself, so it can follow a flick while the game stays still.
+The Quick Wheel blocks the GameInput readings and the keys (`setWheelBlocked`) and reads the raw mouse motion itself, so it can follow a flick while the game stays still.
 
 ## Drawing a new HUD item in the house style
 

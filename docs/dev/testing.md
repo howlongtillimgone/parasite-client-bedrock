@@ -22,8 +22,9 @@ Parasite Client has four kinds of test, from pure logic that runs on every build
 | `testServerRules` | The server-rules scope for every mode and verdict, judging and matching (case, exact addresses, `*`, blank rules), and that an unidentified server never allows a server-rules feature. |
 | `testNames` | The mode names the launcher and HUD show. |
 | `testFeatureLogic` | The decisions in `modules/FeatureLogic.hpp`: distance travelled, portal coordinates, when an item is low or used up, which slot to refill from, and when Safe Walk holds sneak (walking at an edge from every direction and speed). |
+| `testInputLogic` | The decisions in `input/InputLogic.hpp`: no jump after the mouse was blocked or its speed changed, one position per mouse, the click limiter, and which key messages the game gets for held and hidden keys (nothing is ever left stuck). |
 
-It prints each failure with its line, then a total such as `GateTests: 3123 passed, 0 failed`, and exits with 1 if anything failed. [`build.ps1`](https://github.com/howlongtillimgone/parasite-client-bedrock/blob/main/build.ps1) runs it after every build and fails the build if it fails. Run it on its own with:
+It prints each failure with its line, then a total such as `GateTests: 3172 passed, 0 failed`, and exits with 1 if anything failed. [`build.ps1`](https://github.com/howlongtillimgone/parasite-client-bedrock/blob/main/build.ps1) runs it after every build and fails the build if it fails. Run it on its own with:
 
 ```powershell
 .\bin\Release\GateTests.exe
@@ -83,13 +84,13 @@ Exit codes: **0** everything passed, **1** something failed, **2** it couldn't r
 
 | Group | Checks |
 |---|---|
-| Setup | Every signature (`signatures N/N`, plus a failure per missing one), each game-data part's status, the game-input block, screen effects (Direct3D 11), the mode. |
+| Setup | Every signature (`signatures N/N`, plus a failure per missing one), each game-data part's status, the game reading the mouse through the client's hook, screen effects (Direct3D 11), the mode. |
 | Stats | Health, hunger, items and nearby entities can be read. |
 | Camera | Zoom, FOV changer, front perspective, Freelook and its release, no hurt cam and view bobbing; Freecam, once the client reports that it works. |
 | World look | Time, weather and fog colour. |
 | Screen effects | Upside down and hue. |
 | Chat | A local line shows and is read back. In single-player only: a chat line is sent and echoed (signed chat or not), and a command runs. |
-| Movement | In your own worlds, standing on the ground: High Jump and Long Jump peak where they should, and the leap is stopped. Safe Walk looks at the ground, and sees the same floor while you sneak. |
+| Movement | In your own worlds, standing on the ground: High Jump and Long Jump peak where they should, and the leap is stopped. Safe Walk looks at the ground, a held sneak key makes you sneak and is let go again, and Safe Walk sees the same floor while you sneak. |
 | Players | Status flags, your hurt time, the player list and the Tab List. |
 | Inventory, Building | In your own worlds: your inventory on the in-game server and the best tool for the block under you; an item moved to an empty slot and back; Scaffold, if you're holding a block. |
 | World | In your own worlds: the dimension you're in, the Portal Calculator and Path Trail. |

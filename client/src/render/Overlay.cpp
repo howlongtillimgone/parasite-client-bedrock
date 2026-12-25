@@ -586,12 +586,14 @@ void paceFrame() {
     QueryPerformanceCounter(&t);
     if (fps <= 0.f) { g_pacedAt = 0; return; }
     if (g_pacedAt) {
-        const LONGLONG due = g_pacedAt + (LONGLONG)(g_qpf.QuadPart / std::clamp(fps, 5.f, 240.f));
+        const LONGLONG period = (LONGLONG)(g_qpf.QuadPart / std::clamp(fps, 5.f, 240.f)), due = g_pacedAt + period;
         while (t.QuadPart < due && !g_shutdownRequested) {
             const DWORD ms = (DWORD)((due - t.QuadPart) * 1000 / g_qpf.QuadPart);
             Sleep(std::clamp<DWORD>(ms, 1, 50));
             QueryPerformanceCounter(&t);
         }
+        // Sleep() can wake up late: count from when the frame was due, so the average still matches the limit.
+        if (t.QuadPart - due < period) { g_pacedAt = due; return; }
     }
     g_pacedAt = t.QuadPart;
 }

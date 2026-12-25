@@ -53,3 +53,12 @@ Read again in the new code; none changed.
 - **Player list:** `Level`+0x4E0; map head +0x08 and count +0x10; the entry is at node+0x20, with the name at node+0x38.
 - **Game UI:** control +0x10, flags +0x18, name +0x20, position +0x40, size +0x48, children +0x98; HUD +0x11B0; chat history +0x178/+0x180 with 0x118-byte entries.
 - **Camera and rendering:** +0x654/+0x660, +0x66C, +0x72C, +0x990, +0x1168; camera position +0x48; hurt time +0x460; weather +0x34 to +0x44 and +0x58.
+
+## Input
+How the game really gets your mouse and keyboard. Until 0.3.0 the client hooked GameInput v0, which the game never calls after start-up, so the hooks went in without an error and did nothing.
+
+- **Version.** 0x100F6A20 opens GameInput with the v0 id. 0x8D8450 then asks that object for IGameInput **v2** (`BBAA66D2-837A-40F7-A303-917D500955F4`, stored at 0x10297D08) and keeps it at +0x120 of its device object. Only the v0 and v2 ids are in the game.
+- **Each version has its own functions in the DLL**, so a hook on one version doesn't see calls made through another. From v1 on the reading's slots are 5 `GetDevice`, 12 `GetKeyCount`, 13 `GetKeyState`, 14 `GetMouseState`; v0 has 6, 14, 15, 16. The mouse state is 56 bytes from v1 on (buttons, positions, x, y, absolute x, absolute y, wheel x, wheel y) and 40 bytes in v0. The key state is 12 bytes in all of them.
+- **Poll function** 0x8E3C80, once per frame. It takes the current reading of **every** connected mouse and compares each with that mouse's last state, so anything that remembers a position has to do it per device. It uses the low 32 bits of the differences. When there was no movement it can use the absolute position instead (a flag at +0x398 of the client instance).
+- **GameInput keyboards** are in the same function (0x8E481A), but an unchanged reading drops the device from the list. In a running world the list was empty.
+- **Key presses** come from the window: 0x8F5140 handles `WM_KEYDOWN`, `WM_KEYUP`, `WM_SYSKEYDOWN` and `WM_SYSKEYUP`, and writes the state per virtual key at 0x139D0C40 and a 28-byte event in the queue at 0x139D1040. 0xF48E60 (press) and 0xF48F80 (release) do the same for GameInput keyboards.

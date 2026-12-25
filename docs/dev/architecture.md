@@ -125,7 +125,7 @@ void removeAll();
 Targets come from three places:
 
 - **Game functions** found by byte signature (see [Signatures and game updates](signatures.md)). A missing signature means no hook, and the features that need it are greyed out.
-- **Interfaces the client creates itself** (a throwaway DXGI swapchain, its own GameInput instance), whose vtables point at the same code the game uses.
+- **Interfaces the client creates itself** (a throwaway DXGI swapchain, its own GameInput instance of the version the game uses), whose vtables point at the same code the game uses.
 - **Exported system functions** in `user32.dll` and `ws2_32.dll`.
 
 ### Game functions
@@ -181,10 +181,10 @@ When the D3D11 and D3D12 implementations are the same function, only one hook is
 
 | Hook | Where | Why |
 |---|---|---|
-| Window procedure subclass of the game window (and its root window) | [`input/Input.cpp`](https://github.com/howlongtillimgone/parasite-client-bedrock/blob/main/client/src/input/Input.cpp) | Feeds mouse and keys to ImGui, swallows them while the menu is open (Alt+F4 still works), counts clicks for CPS. |
+| Window procedure subclass of the game window (and its root window) | [`input/Input.cpp`](https://github.com/howlongtillimgone/parasite-client-bedrock/blob/main/client/src/input/Input.cpp) | Feeds mouse and keys to ImGui, swallows them while the menu is open (Alt+F4 still works), counts clicks for CPS. Also gives the game extra key messages for keys a feature holds (Toggle Sprint, Toggle Sneak, Safe Walk) and keeps back the ones it hides (Freecam, Quick Wheel). |
 | `user32!ClipCursor`, `SetCursorPos`, `SetPhysicalCursorPos` | `input/Input.cpp` | Keeps the cursor free and un-centred while a client screen is open; puts the game's cursor clip back afterwards. |
 | `user32!GetRawInputData`, `GetRawInputBuffer` | `input/Input.cpp` | While a client screen is open, empties raw mouse events and turns key presses into releases. |
-| `IGameInputReading::GetMouseState`, `GetKeyCount`, `GetKeyState` | [`input/GameInputBlock.cpp`](https://github.com/howlongtillimgone/parasite-client-bedrock/blob/main/client/src/input/GameInputBlock.cpp) | Minecraft (GDK) reads input through GameInput. Blocks it while the menu or Quick Wheel is open, and applies the input features (sensitivity, mouse wheel, CPS limit, toggle sprint and sneak). The client checks the reading's layout on its own GameInput instance before hooking anything. |
+| `IGameInputReading::GetMouseState`, `GetKeyCount`, `GetKeyState` | [`input/GameInputBlock.cpp`](https://github.com/howlongtillimgone/parasite-client-bedrock/blob/main/client/src/input/GameInputBlock.cpp) | Minecraft (GDK) reads the mouse through GameInput. Blocks it while the menu or Quick Wheel is open, and applies the mouse features (sensitivity, mouse wheel, CPS limit). Each GameInput version has its own functions, so the client looks up which one the game uses, and checks the reading's layout on its own instance of that version before hooking anything. |
 
 ### Network (read-only)
 

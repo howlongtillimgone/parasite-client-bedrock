@@ -29,12 +29,18 @@ tested with.
   out on that version: chat, health and item HUD items, potion effects, hit-based features such as the combo counter,
   Tab List, moving the game's own HUD, changes to what the game draws, and the building and inventory features for
   your own worlds. Every one of those places was found again and checked in the new version.
+- **Toggle Sprint, Toggle Sneak, Sensitivity, CPS Limiter and Disable Mouse Wheel now change what the game does.** They
+  switched on without an error, but the game reads your mouse and keyboard in a different way from the one they changed,
+  so nothing happened. The mouse half of the menu and Quick Wheel's input blocking had the same problem.
 
 ### For developers
 - `client/src/modules/FeatureLogic.hpp` holds the decisions the new features make, free of game code, and the gate
   tests check them. The in-game test has steps for moving items, Safe Walk, the Portal Calculator and the frame limit.
 - `tools/re` has signature files for 1.26.71.1 and [a note](https://github.com/howlongtillimgone/parasite-client-bedrock/blob/main/tools/re/FINDINGS-6-1.26.71.md)
   on what moved and how each address was checked. No signature pattern changed.
+- `client/src/input/InputLogic.hpp` works out what the game is told about your mouse and keyboard, free of game code, and
+  the gate tests cover it. The mouse hook now picks the GameInput version the game uses, and held keys go in as window
+  messages. The in-game test checks that both really reach the game.
 - `tools/re/crashstack.py` names game functions only from the signature files made for the build that crashed, and
   says so when the installed game is a different build.
 

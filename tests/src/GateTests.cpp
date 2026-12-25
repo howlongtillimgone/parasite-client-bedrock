@@ -3,6 +3,7 @@
 #include "gate/GateLogic.hpp"
 #include "gate/ServerRulesLogic.hpp"
 #include "modules/FeatureLogic.hpp"
+#include "input/InputLogic.hpp"
 
 #include <cstdio>
 #include <map>
@@ -248,6 +249,88 @@ static void testFeatureLogic() {
         }
 }
 
+static void testInputLogic() {
+    using namespace pc::input::logic;
+    // Mouse: untouched by default.
+    ClickLog clicks[2];
+    float dx = 0, dy = 0;
+    MouseTweaks t;
+    MouseFeed m;
+    const auto at = [](int64_t x, int64_t y, uint32_t buttons = 0, int64_t wheel = 0) { return MouseSample{ buttons, x, y, x + 5000, y + 5000, 0, wheel }; };
+    MouseSample s = at(100, 200, 1, 120);
+    m.apply(s, t, 0, clicks, dx, dy);
+    CHECK(s.x == 100 && s.y == 200 && s.screenX == 5100 && s.buttons == 1 && s.wheelY == 120 && dx == 0 && dy == 0);
+    s = at(110, 195, 0, 240); m.apply(s, t, 10, clicks, dx, dy);
+    CHECK(s.x == 110 && s.y == 195 && s.wheelY == 240 && dx == 10 && dy == -5);
+    // Blocked: nothing moves for the game, the real movement is still reported, and there's no jump afterwards.
+    t.block = true;
+    s = at(400, 500, 3, 600); m.apply(s, t, 20, clicks, dx, dy);
+    CHECK(s.x == 110 && s.y == 195 && s.screenX == 5110 && s.screenY == 5195 && s.wheelY == 240 && s.buttons == 0 && dx == 290 && dy == 305);
+    t.block = false;
+    s = at(403, 500, 0, 600); m.apply(s, t, 30, clicks, dx, dy);
+    CHECK(s.x == 113 && s.y == 195 && s.wheelY == 240 && s.screenX == 5403);
+    // Sensitivity changes how far it moves from here on, without a jump; the wheel can be held still by itself.
+    t.scale = 0.5; t.wheel = false;
+    s = at(423, 500, 0, 720); m.apply(s, t, 40, clicks, dx, dy);
+    CHECK(s.x == 123 && s.wheelY == 240 && dx == 20);
+    t.scale = 2.0; t.wheel = true;
+    s = at(433, 500, 0, 840); m.apply(s, t, 50, clicks, dx, dy);
+    CHECK(s.x == 143 && s.wheelY == 360);
+    // Two mice: each one keeps its own position.
+    MouseFeed other;
+    s = at(-9000, 7); other.apply(s, MouseTweaks{}, 60, clicks, dx, dy);
+    CHECK(s.x == -9000 && s.y == 7 && dx == 0);
+    // Click limiter: three a second, extra ones dropped until the button is let go.
+    MouseFeed c;
+    ClickLog log[2];
+    MouseTweaks limit; limit.cps[0] = 3;
+    int through = 0;
+    for (int i = 0; i < 10; ++i) {
+        s = at(0, 0, 3); c.apply(s, limit, 1000 + i * 50, log, dx, dy); through += s.buttons & 1; CHECK(s.buttons & 2);
+        s = at(0, 0, 0); c.apply(s, limit, 1025 + i * 50, log, dx, dy); CHECK(s.buttons == 0);
+    }
+    CHECK(through == 3);
+    s = at(0, 0, 1); c.apply(s, limit, 2600, log, dx, dy); CHECK(s.buttons == 1);
+
+    // Keys
+    using Keys = KeyFeed::Keys;
+    const auto keys = [](std::initializer_list<int> l) { Keys k; for (int v : l) k.set((size_t)v); return k; };
+    std::map<int, bool> real;                                     // what you're really holding
+    const auto physical = [&](int vk) { return real[vk]; };
+    std::map<int, bool> game;                                     // what the game thinks
+    const auto send = [&](const std::vector<KeyFeed::Event>& ev) { for (const auto& e : ev) game[e.vk] = e.down; return ev.size(); };
+    KeyFeed f;
+    const auto press = [&](int vk, bool down) { real[vk] = down; if (f.pass((uint8_t)vk, down)) game[vk] = down; };
+    constexpr int Shift = 0x10, W = 'W', S = 'S';
+    // Held for you, then let go.
+    CHECK(send(f.wish(keys({ Shift }), {}, physical)) == 1 && game[Shift]);
+    CHECK(send(f.wish(keys({ Shift }), {}, physical)) == 1 && game[Shift]);   // repeated
+    CHECK(send(f.wish({}, {}, physical)) == 1 && !game[Shift]);
+    CHECK(send(f.wish({}, {}, physical)) == 0);
+    // Toggle Sneak: tap, keep sneaking after you let go, tap again to stop.
+    press(Shift, true); send(f.wish(keys({ Shift }), {}, physical));
+    press(Shift, false); CHECK(game[Shift]);
+    press(Shift, true); send(f.wish({}, {}, physical)); CHECK(game[Shift]);   // your finger is still on it
+    press(Shift, false); CHECK(!game[Shift]);
+    // Held while you press it too, then the feature stops first.
+    send(f.wish(keys({ Shift }), {}, physical)); press(Shift, true); send(f.wish({}, {}, physical));
+    CHECK(game[Shift]); press(Shift, false); CHECK(!game[Shift]);
+    // Hidden (menu, Quick Wheel, Freecam): let go now, new presses don't arrive, and it comes back if you're still holding it.
+    press(W, true);
+    Keys all; all.set();
+    CHECK(send(f.wish({}, all, physical)) == 1 && !game[W]);
+    press(S, true); CHECK(!game[S]);
+    CHECK(send(f.wish({}, {}, physical)) == 1 && game[W] && !game[S]);        // S (or Esc) pressed in the menu isn't handed over
+    press(S, false); press(W, false); CHECK(!game[W] && !game[S]);
+    press(W, true); send(f.wish({}, all, physical)); press(W, false); press(W, true); send(f.wish({}, {}, physical)); CHECK(!game[W]);
+    press(W, false);
+    // Hidden wins over held, and held comes back afterwards.
+    send(f.wish(keys({ Shift }), {}, physical)); send(f.wish(keys({ Shift }), keys({ Shift }), physical)); CHECK(!game[Shift]);
+    send(f.wish(keys({ Shift }), {}, physical)); CHECK(game[Shift]);
+    send(f.wish({}, {}, physical)); CHECK(!game[Shift]);
+    for (const auto& [vk, down] : game) CHECK(!down);                          // nothing left stuck
+}
+
 int main() {
     testEvaluate();
     testServerRules();
@@ -256,6 +339,7 @@ int main() {
     testWorldChange();
     testNames();
     testFeatureLogic();
+    testInputLogic();
     std::printf("GateTests: %d passed, %d failed\n", g_passed, g_failed);
     return g_failed ? 1 : 0;
 }
