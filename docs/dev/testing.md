@@ -57,6 +57,8 @@ Results go to `<folder>\selftest.txt` (a `PASS` or `FAIL` line per check, then t
 !!! warning "Only in your own single-player world"
     The in-game test changes things where you are. In your own worlds it jumps (High Jump and Long Jump, with No Fall Damage on), places a block under you and breaks it again if you hold one, and may eat or move items. In single-player it sends a chat line and runs `/time query daytime`. Use a world of your own that you don't mind it touching, never a server or a Realm.
 
+    Pick a Creative or Peaceful world, or a safe spot: you stand still for about a minute, so mobs can reach you. The test stops by itself as soon as you get hurt, and counts that as a failure because it didn't finish.
+
 ```powershell
 .\bin\Release\ParasiteLauncher.exe --gametest
 ```
@@ -75,7 +77,7 @@ Results go to `<folder>\selftest.txt` (a `PASS` or `FAIL` line per check, then t
 3. It clears the previous `report.txt`, `progress.txt` and `done.flag`, keeps only the three newest crash dumps, and starts the crash catcher.
 4. It writes `data\selftest\run.flag`. The client checks for that file every 60 frames, deletes it and starts.
 5. The client waits, for up to 3 minutes, until you're in a world, not paused, with no inventory, chat or menu open, for 4 seconds in a row. Toasts in the game tell you what it's waiting for. Click into Minecraft and keep playing.
-6. It runs for about a minute. Keep your hands off the mouse.
+6. It runs for about a minute. Keep your hands off the mouse and keyboard.
 7. The launcher waits up to five and a half minutes for `done.flag`, then prints the report.
 
 Exit codes: **0** everything passed, **1** something failed, **2** it couldn't run (Minecraft not running, injection failed, no report in time) or the game closed or crashed. Started from a console, the launcher writes its progress there; it always also writes `data\selftest\cli.log`.
@@ -86,7 +88,7 @@ Exit codes: **0** everything passed, **1** something failed, **2** it couldn't r
 |---|---|
 | Setup | Every signature (`signatures N/N`, plus a failure per missing one), each game-data part's status, the game reading the mouse through the client's hook, screen effects (Direct3D 11), the mode. |
 | Stats | Health, hunger, items and nearby entities can be read. |
-| Camera | Zoom, FOV changer, front perspective, Freelook and its release, no hurt cam and view bobbing; Freecam, once the client reports that it works. |
+| Camera | Zoom, FOV changer, front perspective, Freelook and its release, no hurt cam and view bobbing; Freecam, once the client reports that it works, with your forward key pressed to check that your player stays put. |
 | World look | Time, weather and fog colour. |
 | Screen effects | Upside down and hue. |
 | Chat | A local line shows and is read back. In single-player only: a chat line is sent and echoed (signed chat or not), and a command runs. |

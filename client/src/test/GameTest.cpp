@@ -67,7 +67,8 @@ uint64_t g_startMs = 0;
 // scratch values shared between a step's begin and end
 sdk::camera::Counters g_c0;
 uint64_t g_u0 = 0, g_u1 = 0;
-bool g_sneaked = false, g_focusLost = false;
+bool g_sneaked = false, g_focusLost = false, g_sentKey = false;
+float g_health = -1.f;                            // yours, last frame
 float g_f0 = 0;
 std::vector<Module*> g_queue;
 sdk::render::Counters g_rc0{};
@@ -92,6 +93,13 @@ void progress(const std::string& what) {
 
 void writeReport(bool final, const std::string& last = {});
 void showcaseOn(bool on);
+
+// A real-looking press or release of your forward key, sent to the game's window like Windows does.
+void sendForwardKey(bool down) {
+    const int k = gameoptions::key("forward", 'W');
+    if (k <= 0 || k > 255) return;
+    PostMessageW(input::window(), down ? WM_KEYDOWN : WM_KEYUP, (WPARAM)k, (LPARAM)(1u | (MapVirtualKeyW((UINT)k, MAPVK_VK_TO_VSC) << 16) | (down ? 0u : 0xC0000000u)));
+}
 
 void shot(const char* name) {
     const auto file = g_dir / std::format(L"{:02}-{}.png", ++g_shot, std::wstring(name, name + strlen(name)));
@@ -402,6 +410,7 @@ void buildSteps() {
         if (!sdk::render::freecamWorks())
             add(R::Skip, "Camera", "freecam", "not working yet: the picture doesn't follow the free camera (only the game's culling origin does)");
         else g_steps.push_back({ "Camera", "freecam (flies forward, you stay put)", 60, [] {
+                g_sentKey = false;
                 g_rc0 = sdk::render::counters();
                 g_pos0 = sdk::localPlayer().pos;
                 g_cam0 = sdk::render::cameraPos();
@@ -415,9 +424,13 @@ void buildSteps() {
                     if (const uintptr_t lrp = sdk::world::levelRendererPlayer()) sdk::entt::safeRead(reinterpret_cast<void*>(lrp + 0x654), &g_drawn, sizeof(g_drawn));
                 }
                 if (f == 55) shot("freecam");
+                // Your player would walk off if Freecam let this through.
+                if (f == 15 && input::gameplayFocus()) { g_sentKey = true; sendForwardKey(true); }
+                if (f == 45 && g_sentKey) sendForwardKey(false);
             },
             [] {
                 input::setTestKeys(0, 0);
+                if (g_sentKey) sendForwardKey(false);
                 const auto d = sdk::render::drawnFrom();
                 if (Module* m = find("vision.freecam"); m && !g_wasEnabled["vision.freecam"]) m->setEnabled(false);
                 const float flew = std::sqrt((d.x - g_cam0.x) * (d.x - g_cam0.x) + (d.y - g_cam0.y) * (d.y - g_cam0.y) + (d.z - g_cam0.z) * (d.z - g_cam0.z));
@@ -432,7 +445,7 @@ void buildSteps() {
                 const auto p = sdk::localPlayer().pos;
                 const float moved = std::sqrt((p.x - g_pos0.x) * (p.x - g_pos0.x) + (p.z - g_pos0.z) * (p.z - g_pos0.z));
                 check(c.freecamWrites > g_rc0.freecamWrites, "Camera", "freecam moves the camera", std::format("{} frames drawn from the free camera", c.freecamWrites - g_rc0.freecamWrites));
-                check(moved < 0.5f, "Camera", "freecam: your player stays put", std::format("you moved {:.2f} blocks", moved));
+                check(moved < 0.5f, "Camera", "freecam: your player stays put", std::format("you moved {:.2f} blocks{}", moved, g_sentKey ? " with your forward key pressed for half a second" : ""));
             } });
         if (sdk::render::freecamWorks()) g_steps.push_back({ "Camera", "freecam release", 20, nullptr, nullptr, nullptr });
     }
@@ -719,6 +732,27 @@ void finish() {
     g_running = false;
 }
 
+// You stand still for the whole test, so stop at once when something hurts you. True when it stopped.
+bool stopIfHurt() {
+    const auto s = sdk::stats::get();
+    const float before = std::exchange(g_health, inWorld() && s.attributes ? s.health : -1.f);
+    if (before < 0.f || g_health < 0.f || g_health > before - 0.1f) return false;
+    std::string at = "the feature sweep";
+    if (g_step < g_steps.size()) {
+        const Step& step = g_steps[g_step];
+        at = std::format("{} - {}", step.group, step.name);
+        const size_t kept = g_results.size();
+        if (g_frame > 0 && step.end) step.end();   // it puts back what it changed; what it measured doesn't count
+        g_results.resize(kept);
+    }
+    input::setTestKeys(0, 0);
+    if (input::menuOpen()) input::setMenuOpen(false);
+    add(R::Fail, "Setup", "the test ran to the end", std::format("stopped during '{}': you got hurt (health {:.0f} to {:.0f}). Use a Creative or Peaceful world, or a safe spot", at, before, g_health));
+    finish();
+    modules::notify("Self-test stopped: you're being hurt. You can move again", ImVec4(0.863f, 0.165f, 0.133f, 1));
+    return true;
+}
+
 void start() {
     g_dir = paths::dataDir() / L"selftest";
     std::error_code ec;
@@ -729,6 +763,7 @@ void start() {
     g_wasEnabled.clear();
     for (Module* m : modules::all()) g_wasEnabled[m->id()] = m->enabled();
     g_shot = 0;
+    g_health = -1.f;
     g_startMs = GetTickCount64();
     g_steps.clear();
     g_waiting = true;
@@ -764,7 +799,7 @@ void waitForWorld() {
     buildSteps();
     if (!live) add(R::Skip, "Setup", "world checks", "no live world within 3 minutes (game paused, minimised or in the menus)");
     log::info("Self-test started ({} steps{})", g_steps.size(), live ? "" : ", setup checks only");
-    modules::notify(live ? "Parasite Client self-test running (about a minute) - hands off the mouse" : "Self-test: no live world, setup checks only",
+    modules::notify(live ? "Parasite Client self-test running (about a minute) - hands off the mouse and keyboard" : "Self-test: no live world, setup checks only",
                     ImVec4(0.831f, 0.647f, 0.173f, 1));
 }
 
@@ -783,6 +818,7 @@ void frame() {
         return;
     }
     if (g_waiting) { waitForWorld(); return; }
+    if (stopIfHurt()) return;
     // The feature sweep, then a picture of the HUD with a set of features on, then the report.
     if (g_step >= g_steps.size()) {
         if (g_tail == 0) { if (!featureSweep()) g_tail = inWorld() ? 1 : 50; return; }

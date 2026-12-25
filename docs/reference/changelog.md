@@ -40,7 +40,7 @@ tested with.
   on what moved and how each address was checked. No signature pattern changed.
 - `client/src/input/InputLogic.hpp` works out what the game is told about your mouse and keyboard, free of game code, and
   the gate tests cover it. The mouse hook now picks the GameInput version the game uses, and held keys go in as window
-  messages. The in-game test checks that both really reach the game.
+  messages. The in-game test checks that both really reach the game, and stops by itself if you get hurt.
 - `tools/re/crashstack.py` names game functions only from the signature files made for the build that crashed, and
   says so when the installed game is a different build.
 
