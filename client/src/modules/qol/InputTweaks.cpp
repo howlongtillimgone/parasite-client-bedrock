@@ -30,7 +30,8 @@ public:
     }
     void onHud() override {
         if (!*m_hud) return;
-        if (hudBegin(ImVec2(0.006f, 0.94f))) ImGui::TextColored(m_active ? ui::accent() : ImVec4(0.604f, 0.561f, 0.537f, 1), m_active ? "[Sprinting]" : "[Sprint ready]");
+        if (hud::hideIdle() && !m_active) return;
+        if (hudBegin(ImVec2(0.006f, 0.86f))) ImGui::TextColored(m_active ? ui::accent() : ImVec4(0.604f, 0.561f, 0.537f, 1), m_active ? "[Sprinting]" : "[Sprint ready]");
         hudEnd();
     }
 private:
@@ -53,7 +54,7 @@ public:
     }
     void onHud() override {
         if (!*m_hud || !m_latched) return;
-        if (hudBegin(ImVec2(0.006f, 0.91f))) ImGui::TextColored(ui::gold(), "[Sneaking]");
+        if (hudBegin(ImVec2(0.006f, 0.83f))) ImGui::TextColored(ui::gold(), "[Sneaking]");
         hudEnd();
     }
 private:

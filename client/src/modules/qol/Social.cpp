@@ -136,6 +136,7 @@ public:
     void onHud() override {
         std::string t = "-";
         if (!m_values.empty()) { int s = 0; for (int v : m_values) s += v; t = std::format("{} ms", s / (int)m_values.size()); }
+        if (t == "-" && hud::hideIdle()) return;
         if (hudBegin(ImVec2(0.006f, 0.39f))) hud::labelValue("HIT PING", t, ui::accent(), true);
         hudEnd();
     }
@@ -162,6 +163,7 @@ public:
     }
     void onHud() override {
         const bool fresh = m_at && GetTickCount64() - m_at < (uint64_t)(*m_keep * 1000);
+        if (!fresh && hud::hideIdle()) return;
         if (hudBegin(ImVec2(0.006f, 0.425f))) hud::labelValue("OPP REACH", fresh ? std::format("{:.2f} blocks", m_value) : std::string("-"), ui::accent(), true);
         hudEnd();
     }

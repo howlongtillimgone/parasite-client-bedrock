@@ -31,5 +31,11 @@ float changed(ImGuiID id, const std::string& value);
 void toasts();
 // The frosted blur was drawn behind a panel this frame (self-test).
 bool blurDrawn();
+// Full-screen frost behind a menu, wheel or splash. Uses the DirectX 11 blur when it is ready; on DirectX 12 (or
+// before the first blur) it lays a denser ink wash so the overlay still reads clearly. Returns true if the blur drew.
+bool frostBackdrop(ImDrawList* dl, ImVec2 a, ImVec2 b, float vis);
+// True while playing: idle HUD items (combo 0, no armour, no arrows...) stay off the screen. False in the HUD editor,
+// so those items can still be placed.
+bool idleHidden();
 
 } // namespace pc::ui::hudkit

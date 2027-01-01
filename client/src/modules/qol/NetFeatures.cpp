@@ -3,6 +3,7 @@
 #include "modules/Registry.hpp"
 #include "modules/ModuleManager.hpp"
 #include "gate/ModeGate.hpp"
+#include "modules/HudText.hpp"
 #include "net/Net.hpp"
 #include "ui/Theme.hpp"
 
@@ -34,13 +35,7 @@ public:
         } else {
             return;
         }
-        if (hudBegin(ImVec2(0.006f, 0.225f))) {
-            ImGui::PushFont(ui::fontSemibold(), 0.f);
-            ImGui::TextColored(ui::accent(), "PING");
-            ImGui::PopFont();
-            ImGui::SameLine(0, 5);
-            ImGui::TextColored(col, "%s", text.c_str());
-        }
+        if (hudBegin(ImVec2(0.006f, 0.225f))) hud::labelValue("PING", text, col, true);
         hudEnd();
     }
 private:

@@ -153,10 +153,15 @@ void stylePanel(const Item& it) {
     pos.y = std::clamp(pos.y, 60.f, ds.y - 280.f);
     ImGui::SetNextWindowPos(pos, ImGuiCond_Always);
     ImGui::SetNextWindowSize(ImVec2(w, 0));
+    ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.051f, 0.035f, 0.039f, 0.96f));
+    ImGui::PushStyleColor(ImGuiCol_Border, accent(0.55f));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 10.f);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(14, 12));
     ImGui::Begin("##hudstyle", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_AlwaysAutoResize);
-    ImGui::PushFont(fontDisplay(), 0.f);
+    ImGui::PushFont(fontDisplay(), ImGui::GetStyle().FontSizeBase * 1.15f);
     ImGui::TextColored(accent(), "%s", it.label());
     ImGui::PopFont();
+    ImGui::TextDisabled("Style this item");
     ImGui::Separator();
     if (it.m) {
         Module* m = it.m;
@@ -198,14 +203,20 @@ void stylePanel(const Item& it) {
         ImGui::TextDisabled("Moves the game's own %s.", it.v->label);
     }
     ImGui::End();
+    ImGui::PopStyleVar(2);
+    ImGui::PopStyleColor(2);
 }
 
 void addPanel() {
     const ImVec2 ds = display();
     ImGui::SetNextWindowPos(ImVec2(ds.x * 0.5f - 160.f, 70.f), ImGuiCond_Always);
     ImGui::SetNextWindowSize(ImVec2(320.f, 0));
+    ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.051f, 0.035f, 0.039f, 0.96f));
+    ImGui::PushStyleColor(ImGuiCol_Border, accent(0.55f));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 10.f);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(14, 12));
     ImGui::Begin("##hudadd", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_AlwaysAutoResize);
-    ImGui::PushFont(fontDisplay(), 0.f);
+    ImGui::PushFont(fontDisplay(), ImGui::GetStyle().FontSizeBase * 1.15f);
     ImGui::TextColored(accent(), "ADD A HUD ITEM");
     ImGui::PopFont();
     ImGui::SetNextItemWidth(-1);
@@ -232,17 +243,23 @@ void addPanel() {
     ImGui::EndChild();
     if (ImGui::Button("Close")) g_addOpen = false;
     ImGui::End();
+    ImGui::PopStyleVar(2);
+    ImGui::PopStyleColor(2);
 }
 
 void topBar() {
     const ImVec2 ds = display();
     ImGui::SetNextWindowPos(ImVec2(ds.x * 0.5f, 14.f), ImGuiCond_Always, ImVec2(0.5f, 0.f));
+    ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.051f, 0.035f, 0.039f, 0.96f));
+    ImGui::PushStyleColor(ImGuiCol_Border, accent(0.55f));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 10.f);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(16, 10));
     ImGui::Begin("##hudtop", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_AlwaysAutoResize);
-    ImGui::PushFont(fontDisplay(), ImGui::GetStyle().FontSizeBase * 1.15f);
+    ImGui::PushFont(fontDisplay(), ImGui::GetStyle().FontSizeBase * 1.2f);
     ImGui::TextColored(accent(), "EDIT HUD");
     ImGui::PopFont();
     ImGui::SameLine();
-    ImGui::TextDisabled("drag to move  -  corner to resize  -  click for style  -  Alt: no snapping  -  Ctrl+Z undo");
+    ImGui::TextDisabled("drag to move   ·   corner to resize   ·   click for style   ·   Alt: no snapping   ·   Ctrl+Z undo");
     if (ImGui::Button("Add item")) g_addOpen = !g_addOpen;
     ImGui::SameLine();
     ImGui::Checkbox("Snap", &g_snap);
@@ -263,6 +280,8 @@ void topBar() {
     if (ImGui::Button("Done")) stop();
     ImGui::PopStyleColor();
     ImGui::End();
+    ImGui::PopStyleVar(2);
+    ImGui::PopStyleColor(2);
 }
 
 } // namespace
@@ -378,7 +397,8 @@ void frame() {
         const bool sel = it.key() == g_sel, hov = hovered == &it;
         const ImU32 line = sel ? ImGui::GetColorU32(accent()) : it.v ? ImGui::GetColorU32(gold(hov ? 0.9f : 0.55f)) : IM_COL32(255, 255, 255, hov ? 150 : 70);
         if (it.v) fg->AddRectFilled(it.r.a, it.r.b, ImGui::GetColorU32(gold(0.06f)), 4.f);
-        fg->AddRect(ImVec2(it.r.a.x - 2, it.r.a.y - 2), ImVec2(it.r.b.x + 2, it.r.b.y + 2), line, 5.f, 0, sel ? 2.f : 1.f);
+        if (sel) hudkit::glow(fg, it.r.a, it.r.b, 5.f, accent(), 0.9f, false);
+        fg->AddRect(ImVec2(it.r.a.x - 2, it.r.a.y - 2), ImVec2(it.r.b.x + 2, it.r.b.y + 2), line, 5.f, 0, sel ? 2.2f : 1.f);
         if (sel || hov) {
             const char* name = it.label();
             ImFont* f = fontSemibold();

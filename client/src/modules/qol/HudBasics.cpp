@@ -47,7 +47,7 @@ public:
             ui::textShadow(dl, ImVec2(x, p.y), ImGui::GetColorU32(ui::accent()), "PARASITE");
             const float w = ImGui::CalcTextSize("PARASITE ").x;
             ui::textShadow(dl, ImVec2(x + w, p.y), ImGui::GetColorU32(ImVec4(0.953f, 0.929f, 0.906f, 1.f)), "CLIENT");
-            ImGui::Dummy(ImVec2(x - p.x + w + ImGui::CalcTextSize("CLIENT").x, fsz * (parasite ? 1.15f : 1.f)));
+            ImGui::Dummy(ImVec2(x - p.x + w + ImGui::CalcTextSize("CLIENT").x, fsz * (parasite ? 1.05f : 1.f)));
             ImGui::PopFont();
         }
         const char* label = m == gate::Mode::SinglePlayer ? "SINGLE-PLAYER" : m == gate::Mode::Hosted ? "HOSTED - self-only" : "SERVER - safe features only";
@@ -78,7 +78,7 @@ public:
         setDefaultEnabled(true);
     }
     void onHud() override {
-        if (hudBegin(ImVec2(0.006f, 0.085f))) labelValue("FPS", std::format("{:.0f}", hud::glide("fps", overlay::status().fps)), ui::accent());
+        if (hudBegin(ImVec2(0.006f, 0.078f))) labelValue("FPS", std::format("{:.0f}", hud::glide("fps", overlay::status().fps)), ui::accent());
         hudEnd();
     }
 };
@@ -146,8 +146,8 @@ public:
         m_fade = &addFloat("fade", "Release fade", 0.12f, 0.f, 0.6f, "%.2f s");
     }
     void onHud() override {
-        if (!hudBegin(ImVec2(0.006f, 0.80f), false)) { hudEnd(); return; }
-        const float s = *m_size, g = 4.f;
+        if (!hudBegin(ImVec2(0.006f, 0.72f), false)) { hudEnd(); return; }
+        const float s = *m_size, g = 3.f;
         const ImVec2 o = ImGui::GetCursorScreenPos();
         ImDrawList* dl = ImGui::GetWindowDrawList();
         const bool fg = input::gameForeground();

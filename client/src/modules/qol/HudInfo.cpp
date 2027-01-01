@@ -313,6 +313,7 @@ public:
             ++combo;
             prev = it->atMs;
         }
+        if (combo == 0 && hud::hideIdle()) return;
         if (hudBegin(ImVec2(0.006f, 0.325f))) labelValue("COMBO", std::to_string(combo), ui::accent(), true);
         hudEnd();
     }
@@ -331,6 +332,7 @@ public:
         std::string t = "-";
         for (auto it = hits.rbegin(); it != hits.rend(); ++it)
             if (it->reach >= 0) { t = std::format("{:.2f} blocks", it->reach); break; }
+        if (t == "-" && hud::hideIdle()) return;
         if (hudBegin(ImVec2(0.006f, 0.355f))) labelValue("REACH", t, ui::accent(), true);
         hudEnd();
     }

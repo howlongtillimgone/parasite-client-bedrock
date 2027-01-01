@@ -46,11 +46,11 @@ inline void labelValue(const char* label, const std::string& value, const ImVec4
     const float base = ImGui::GetStyle().FontSizeBase;
     if (bigNumbers()) {
         ImGui::BeginGroup();
-        ImGui::PushFont(ui::fontDisplay(), base * 0.72f);
+        ImGui::PushFont(ui::fontDisplay(), base * 0.66f);
         text(label, lc, ImGui::GetFont());
         ImGui::PopFont();
-        ImGui::SetCursorPosY(ImGui::GetCursorPosY() - 4.f);
-        ImGui::PushFont(ui::fontDisplay(), base * 1.75f);
+        ImGui::SetCursorPosY(ImGui::GetCursorPosY() - 3.f);
+        ImGui::PushFont(ui::fontDisplay(), base * 1.58f);
         if (t > 0.f) {
             const ImVec2 p = ImGui::GetCursorScreenPos(), ts = ImGui::CalcTextSize(value.c_str());
             ImGui::GetWindowDrawList()->AddRectFilled(ImVec2(p.x - 3, p.y + 2), ImVec2(p.x + ts.x + 3, p.y + ts.y - 2), ImGui::GetColorU32(ui::gold(0.20f * t)), 4.f);
@@ -83,5 +83,8 @@ inline std::string mmss(double seconds, bool hundredths = false) {
 }
 
 inline ImU32 col(const ImVec4& c, float alpha = 1.f) { ImVec4 x = c; x.w *= alpha; return ImGui::GetColorU32(x); }
+
+// Idle readouts (combo 0, no armour...) stay off the HUD while playing, and stay visible in the HUD editor.
+inline bool hideIdle() { return ui::hudkit::idleHidden(); }
 
 } // namespace pc::features::hud

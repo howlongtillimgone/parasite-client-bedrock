@@ -16,7 +16,7 @@
 namespace pc::ui::wheel {
 namespace {
 
-constexpr float kInner = 74.f, kOuter = 168.f, kProfIn = 176.f, kProfOut = 212.f, kDead = 34.f, kMaxV = 220.f;
+constexpr float kInner = 82.f, kOuter = 196.f, kProfIn = 204.f, kProfOut = 244.f, kDead = 36.f, kMaxV = 240.f;
 constexpr size_t kMaxSlots = 8;
 
 bool g_open = false, g_test = false;
@@ -223,7 +223,8 @@ void draw() {
     const bool profs = !g_profiles.empty() && g_search.empty();
     const float R = (profs ? kProfOut : kOuter) * scale + 10.f;
 
-    dl->AddRectFilled(ImVec2(0, 0), ds, ImGui::GetColorU32(ink(0.34f * t)));
+    const bool frosted = theme().hudBlur && postfx::blurTexture();
+    dl->AddRectFilled(ImVec2(0, 0), ds, ImGui::GetColorU32(ink((frosted ? 0.34f : 0.52f) * t)));
     art::smoke(dl, ImVec2(0, 0), ds, 0.45f * t);   // smoke drifting behind, veins creeping in from the sides
     const float grow = hudkit::ease((GetTickCount64() - g_openedAt) / 700.f);
     art::veins(dl, ImVec2(0, 0), ds, true, grow * 0.6f, 0.55f * t);
@@ -233,7 +234,7 @@ void draw() {
         if (void* tex = postfx::blurTexture())
             dl->AddImageRounded(ImTextureRef((ImTextureID)(uintptr_t)tex), ImVec2(c.x - R, c.y - R), ImVec2(c.x + R, c.y + R),
                                 ImVec2((c.x - R) / ds.x, (c.y - R) / ds.y), ImVec2((c.x + R) / ds.x, (c.y + R) / ds.y), IM_COL32(255, 255, 255, (int)(255 * t)), R);
-    dl->AddCircleFilled(c, R, ImGui::GetColorU32(ink(0.55f * t)), 96);
+    dl->AddCircleFilled(c, R, ImGui::GetColorU32(ink((frosted ? 0.55f : 0.78f) * t)), 96);
     dl->AddCircle(c, R, ImGui::GetColorU32(inkLine(0.9f * t)), 96, 1.5f);
 
     ImFont* fs = fontSemibold();
@@ -246,21 +247,23 @@ void draw() {
             Module* m = ss[i];
             const float mid = -1.5707963f + step * i;
             const float a0 = mid - step * 0.5f + 0.02f, a1 = mid + step * 0.5f - 0.02f;
-            const bool sel = g_sel == (int)i, on = m->enabled();
+            const bool sel = g_sel == (int)i, on = m->enabled(), paused = m->paused();
             // Toggled a moment ago: flares gold.
             const float fl = g_flare == m ? std::max(0.f, 1.f - (GetTickCount64() - g_flareAt) / 450.f) : 0.f;
-            ImVec4 fill = sel ? accent(0.85f * t) : on ? ImVec4(0.30f, 0.22f, 0.08f, 0.80f * t) : ink(0.78f * t);
+            ImVec4 fill = sel ? accent(0.92f * t) : paused ? ImVec4(0.28f, 0.20f, 0.08f, 0.88f * t) : on ? ImVec4(0.34f, 0.24f, 0.08f, 0.88f * t) : ink(0.86f * t);
             if (fl > 0.f) { const ImVec4 g = gold(0.95f * t); fill = ImVec4(fill.x + (g.x - fill.x) * fl, fill.y + (g.y - fill.y) * fl, fill.z + (g.z - fill.z) * fl, fill.w); }
-            const float grow1 = sel ? 7.f * scale : 0.f;   // the slot under the cursor grows a little and glows
-            if (sel && hudkit::glowOn()) segment(dl, c, r0 - 3.f, r1 + grow1 + 5.f, a0 - 0.01f, a1 + 0.01f, ImGui::GetColorU32(accent(0.22f * t)), 0);
-            segment(dl, c, r0, r1 + grow1, a0, a1, ImGui::GetColorU32(fill), ImGui::GetColorU32(sel ? gold(0.9f * t) : inkLine(0.9f * t)));
+            const float grow1 = sel ? 10.f * scale : 0.f;   // the slot under the cursor grows a little and glows
+            if (sel && hudkit::glowOn()) segment(dl, c, r0 - 4.f, r1 + grow1 + 7.f, a0 - 0.015f, a1 + 0.015f, ImGui::GetColorU32(gold(0.28f * t)), 0);
+            segment(dl, c, r0, r1 + grow1, a0, a1, ImGui::GetColorU32(fill), ImGui::GetColorU32(sel ? gold(t) : on ? gold(0.55f * t) : inkLine(0.9f * t)));
             const ImVec2 lp(c.x + std::cos(mid) * (r0 + r1) * 0.5f, c.y + std::sin(mid) * (r0 + r1) * 0.5f);
             std::string name = m->name();
-            if (name.size() > 16) name = name.substr(0, 15) + ".";
-            centred(dl, fs, base * 0.92f, ImVec2(lp.x, lp.y - 4.f), IM_COL32(243, 237, 231, (int)(255 * t)), name);
-            std::string sub = m->isAction() ? "run" : on ? "ON" : "off";
+            if (name.size() > 18) name = name.substr(0, 17) + ".";
+            centred(dl, fs, base * (sel ? 1.08f : 1.0f), ImVec2(lp.x, lp.y - 8.f), IM_COL32(243, 237, 231, (int)(255 * t)), name);
+            const char* state = m->isAction() ? "RUN" : paused ? "PAUSED" : on ? "ON" : "OFF";
+            const ImVec4 stateCol = paused ? ImVec4(0.98f, 0.70f, 0.16f, t) : on ? gold(t) : ImVec4(0.72f, 0.68f, 0.64f, t);
+            std::string sub = state;
             if (m->key() > 0) sub += "  [" + input::keyName(m->key()) + "]";
-            centred(dl, fs, base * 0.72f, ImVec2(lp.x, lp.y + base * 0.62f), ImGui::GetColorU32(on ? gold(t) : ImVec4(0.604f, 0.561f, 0.537f, t)), sub);
+            centred(dl, fs, base * 0.82f, ImVec2(lp.x, lp.y + base * 0.72f), ImGui::GetColorU32(stateCol), sub);
         }
     }
     if (profs) {
@@ -282,24 +285,25 @@ void draw() {
     if (g_bind) { l1 = "PRESS A KEY"; l2 = g_bind->name(); l3 = "Esc clears it"; }
     else if (!g_message.empty() && GetTickCount64() - g_messageAt < 3500) { l1 = "KEY"; l2 = g_message; }
     else if (g_sel >= 100) { l1 = "PROFILE"; l2 = g_profiles[(size_t)(g_sel - 100)]; l3 = "release to apply"; }
-    else if (g_sel >= 0 && g_sel < (int)n) { Module* m = ss[(size_t)g_sel]; l1 = m->enabled() ? "ON" : "OFF"; l2 = m->name(); l3 = "right-click: key"; }
+    else if (g_sel >= 0 && g_sel < (int)n) { Module* m = ss[(size_t)g_sel]; l1 = m->paused() ? "PAUSED" : m->enabled() ? "ON" : "OFF"; l2 = m->name(); l3 = "right-click: key"; }
     else if (!g_search.empty()) { l1 = "SEARCH"; l2 = g_search + "_"; l3 = n ? std::format("{} found", n) : "nothing found"; }
     else if (g_centre) { l1 = "QUICK WHEEL"; l2 = n ? "click: edit HUD" : "star features in the launcher"; l3 = "or type to search"; }
     // Idle middle: the emblem instead of the title, once its picture has loaded.
     if (l1 == "QUICK WHEEL" && art::ready(art::Image::Emblem)) {
         const float e = rc * 0.62f;
         art::emblem(dl, ImVec2(c.x - e * 0.5f, c.y - base * 0.55f - e), ImVec2(c.x + e * 0.5f, c.y - base * 0.55f), t);
-    } else centred(dl, fd, base * 1.05f, ImVec2(c.x, c.y - base * 1.05f), ImGui::GetColorU32(accent(t)), l1);
+    } else centred(dl, fd, base * 1.18f, ImVec2(c.x, c.y - base * 1.05f), ImGui::GetColorU32((l1 == "ON" ? gold(t) : l1 == "PAUSED" ? ImVec4(0.98f, 0.70f, 0.16f, t) : accent(t))), l1);
     if (l2.size() > 26) l2 = l2.substr(0, 25) + ".";
-    centred(dl, fs, base * 0.9f, ImVec2(c.x, c.y), IM_COL32(243, 237, 231, (int)(255 * t)), l2);
-    centred(dl, fs, base * 0.7f, ImVec2(c.x, c.y + base * 0.95f), ImGui::GetColorU32(ImVec4(0.604f, 0.561f, 0.537f, t)), l3);
+    centred(dl, fs, base * 0.98f, ImVec2(c.x, c.y), IM_COL32(243, 237, 231, (int)(255 * t)), l2);
+    centred(dl, fs, base * 0.76f, ImVec2(c.x, c.y + base * 0.95f), ImGui::GetColorU32(ImVec4(0.72f, 0.68f, 0.64f, t)), l3);
     if (!g_message.empty() && GetTickCount64() - g_messageAt < 3500 && !g_bind) {   // long messages (clashes) under the wheel
         const ImVec2 ts = fs->CalcTextSizeA(base * 0.85f, FLT_MAX, 0.f, g_message.c_str());
         const ImVec2 a(c.x - ts.x * 0.5f - 12.f, c.y + R + 12.f), b(c.x + ts.x * 0.5f + 12.f, c.y + R + 18.f + ts.y);
         hudkit::panel(dl, a, b, t, 1, 0.75f);
         dl->AddText(fs, base * 0.85f, ImVec2(a.x + 12.f, a.y + 3.f), IM_COL32(243, 237, 231, (int)(255 * t)), g_message.c_str());
     }
-    dl->AddCircleFilled(ImVec2(c.x + g_v.x * 0.55f * scale, c.y + g_v.y * 0.55f * scale), 4.f, ImGui::GetColorU32(gold(t)));
+    dl->AddCircleFilled(ImVec2(c.x + g_v.x * 0.55f * scale, c.y + g_v.y * 0.55f * scale), 5.5f, ImGui::GetColorU32(gold(t)));
+    dl->AddCircle(ImVec2(c.x + g_v.x * 0.55f * scale, c.y + g_v.y * 0.55f * scale), 8.f, ImGui::GetColorU32(gold(0.55f * t)), 16, 1.4f);
 }
 
 void testOpen(bool open) {

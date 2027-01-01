@@ -130,7 +130,7 @@ void applyStyle() {
     st.FrameBorderSize = 0.f;
     st.WindowPadding = ImVec2(14, 12);
     st.FramePadding = ImVec2(9, 5);
-    st.ItemSpacing = ImVec2(9, 7);
+    st.ItemSpacing = ImVec2(8, 6);
     st.ScrollbarSize = 10.f;
     st.GrabMinSize = 10.f;
     st.FontScaleMain = g_theme.uiScale;

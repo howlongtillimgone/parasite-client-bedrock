@@ -72,7 +72,7 @@ Both parts are Direct3D 11 only. `postfx::supported()` is `false` on Direct3D 12
 
 **Screen effects.** Motion Blur, Hue Changer, Deep Fry and Upside Down add to `postfx::frameParams()` every frame (`motionBlur`, `hue`, `saturation`, `fry`, `flipX`, `flipY`). The overlay applies the result in one full-screen pass under the HUD, then clears it. A feature that stops asking leaves no trace.
 
-**The frosted blur.** `postfx::blurTexture()` returns a quarter-size, blurred copy of the finished frame as an `ImTextureID` (a 4×4 box shrink, then a 9-tap Gaussian across and down). Calling it also tells the overlay to refresh the copy right before the HUD is drawn, so the blur is only computed on frames that use it. It returns `nullptr` when unavailable. HUD panels, the menu, the wheel and the splash draw it behind themselves; without it they use a slightly more opaque tint instead.
+**The frosted blur.** `postfx::blurTexture()` returns a quarter-size, blurred copy of the finished frame as an `ImTextureID` (a 4×4 box shrink, then a 9-tap Gaussian across and down). Calling it also tells the overlay to refresh the copy right before the HUD is drawn, so the blur is only computed on frames that use it. It returns `nullptr` when unavailable. HUD panels, the menu, the wheel and the splash draw it behind themselves. Without it (DirectX 12, or the first DirectX 11 frame) `hudkit::panel` and `hudkit::frostBackdrop` use a denser ink wash and a faint top highlight so the overlay stays readable. A DirectX 12 GPU blur is still not implemented: that path would need its own command lists, heaps and shaders, and this change leaves it alone.
 
 ## ui/Theme
 
@@ -118,7 +118,9 @@ Every HUD item draws through [`ui/HudKit.hpp`](https://github.com/howlongtillimg
 | `glide(id, target, speed)` | A value that glides to its target (jumps when animations are off). |
 | `changed(id, value)` | 1 right after the value changed, back to 0 over about half a second. |
 | `ease(t)`, `animations()`, `preset()` | Easing, and the theme's motion and preset. |
-| `toasts()` | Draws the notifications. |
+| `toasts()` | Draws the notifications, above the vanilla hotbar. |
+| `frostBackdrop(dl, a, b, vis)` | Full-screen frost for the menu and splash: the DirectX 11 blur when it is ready, otherwise a denser ink wash. |
+| `idleHidden()` | True while playing, so idle HUD items can stay off the screen; false in the HUD editor. |
 
 What each preset draws:
 
@@ -128,7 +130,7 @@ What each preset draws:
 | Minimal | Frosted blur and a flatter tint. |
 | Classic | A plain rounded box in the panel colour. |
 
-**Toasts.** `modules::notify(text, colour)` is safe from any thread. The newest five are kept for four seconds and drawn bottom right on the foreground draw list: they slide in, stack, show a line for the time left, and new ones play a short sound.
+**Toasts.** `modules::notify(text, colour)` is safe from any thread. The newest five are kept for four seconds and drawn bottom right, above the vanilla hotbar, on the foreground draw list: they slide in, stack, show a line for the time left, and new ones play a short sound.
 
 ## ui/Art
 
@@ -165,7 +167,7 @@ There are no sound files. [`ui/Sound.cpp`](https://github.com/howlongtillimgone/
 | [`ui/Splash.cpp`](https://github.com/howlongtillimgone/parasite-client-bedrock/blob/main/client/src/ui/Splash.cpp) | About 2.4 seconds when the client loads: smoke and veins, the emblem, PARASITE CLIENT and the keys. Any key or click skips it; it never blocks the game. `splash::play()` replays it. |
 | [`ui/Menu.cpp`](https://github.com/howlongtillimgone/parasite-client-bedrock/blob/main/client/src/ui/Menu.cpp) | The full in-game menu (++insert++, or ++right-shift++ when the launcher isn't open). The game dims and frosts behind smoke and veins, and the panel scales in. It lists `modules::all()` by category, shows the overpowered pages only while the gate allows `OpSelf`, and edits the same `Module` objects as the launcher, so the two stay in sync. |
 | [`ui/HudEditor.cpp`](https://github.com/howlongtillimgone/parasite-client-bedrock/blob/main/client/src/ui/HudEditor.cpp) | The live HUD editor: drag items with snapping to edges, centre lines and other items (hold Alt for none), resize from the corner, click for an item's style, add items, move the game's own hotbar, chat, scoreboard, boss bars and titles, Ctrl+Z to undo. Started by the launcher's `hudEdit` command, the menu or the Quick Wheel. |
-| [`ui/QuickWheel.cpp`](https://github.com/howlongtillimgone/parasite-client-bedrock/blob/main/client/src/ui/QuickWheel.cpp) | Driven by the Quick Wheel feature (`input.quickwheel`, hold Left Alt): up to eight starred features, flick and release to switch, type to search, right-click to bind a key, an outer ring of profiles, the centre opens the HUD editor. Features switch the normal way, so the gate still decides. |
+| [`ui/QuickWheel.cpp`](https://github.com/howlongtillimgone/parasite-client-bedrock/blob/main/client/src/ui/QuickWheel.cpp) | Driven by the Quick Wheel feature (`input.quickwheel`, hold Left Alt): up to eight starred features, flick and release to switch, type to search, right-click to bind a key, an outer ring of profiles, the centre opens the HUD editor. Slots show *ON*, *OFF* or *PAUSED* in large type. Features switch the normal way, so the gate still decides. |
 
 User-facing details: [The in-game menu](../using/in-game-menu.md), [HUD, editor and effects](../using/hud.md), [Quick Wheel](../using/quick-wheel.md).
 
