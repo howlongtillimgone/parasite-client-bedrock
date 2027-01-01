@@ -2,7 +2,7 @@
 
 Everything Parasite Client draws in the game (the HUD, toasts, the in-game menu, the Quick Wheel, the HUD editor, the splash) is Dear ImGui on the game's own swapchain. This page goes through the layers from the `Present` hook up to the HUD widgets, and ends with how to draw a new HUD item in the house style.
 
-![The HUD in the ParasiteGames style: frosted panels with a red-to-gold edge, big numbers, keystrokes, compass and toasts](../assets/screenshots/hud.jpg)
+![The HUD in the ParasiteGames style: ink plates with a red-to-gold edge and gold corner ticks, big numbers, keystrokes, compass and toasts](../assets/screenshots/hud.jpg)
 
 ## The layers
 
@@ -112,6 +112,7 @@ Every HUD item draws through [`ui/HudKit.hpp`](https://github.com/howlongtillimg
 |---|---|
 | `panel(dl, a, b, vis, accent, bgAlpha, flare, seed)` | The panel behind an item. `vis` 0..1 is how far it has faded in; `accent` −1 like the theme, 0 off, 1 on; `flare` 0..1 a gold flare; `seed` picks which edge veins grow. `Module::hudEnd()` calls it for you. |
 | `glow(dl, a, b, rounding, colour, strength, breathe)` | A soft glow around a rectangle, optionally breathing. |
+| `ticks(dl, a, b, vis, colour)` | Gold (or other) corner ticks on a plate. Panels, toasts, the menu and the HUD editor use them. |
 | `glowOn()` | The theme's glow is on and the preset is ParasiteGames. |
 | `key(dl, a, b, glow, rounding, idle, pressed, vis)` | A key cell (Keystrokes); `glow` 0..1 is how pressed it looks. |
 | `meter(dl, a, b, frac, colour, vis)` | A thin bar (health, hunger, progress). |
@@ -126,11 +127,13 @@ What each preset draws:
 
 | Preset | Panel |
 |---|---|
-| ParasiteGames | Soft shadow, breathing red glow (gold flare on change), frosted blur, tint, top gloss and border, red-to-gold accent edge with a light running down it, and capillaries that grow from the edge now and then. |
+| ParasiteGames | Soft shadow, breathing red glow (gold flare on change), frosted blur, tint, top gloss, outer border, inner hairline, a red-to-gold bar along the top, gold corner ticks, a thicker red-to-gold accent edge with a light running down it, and capillaries that grow from the edge now and then. |
 | Minimal | Frosted blur and a flatter tint. |
 | Classic | A plain rounded box in the panel colour. |
 
-**Toasts.** `modules::notify(text, colour)` is safe from any thread. The newest five are kept for four seconds and drawn bottom right, above the vanilla hotbar, on the foreground draw list: they slide in, stack, show a line for the time left, and new ones play a short sound.
+**Toasts.** `modules::notify(text, colour)` is safe from any thread. The newest five are kept for four seconds and drawn bottom right, above the vanilla hotbar, on the foreground draw list: they slide in, stack, show a line for the time left, and new ones play a short sound. In the ParasiteGames style they use Oswald, gold corner ticks and a coloured rail.
+
+Default HUD spots for items the player has not moved live in `defaultHudFrac()` in [`modules/Module.cpp`](https://github.com/howlongtillimgone/parasite-client-bedrock/blob/main/client/src/modules/Module.cpp). Saved positions still win. Unplaced items still flow so they never overlap, and they still stay out of the vanilla hotbar band.
 
 ## ui/Art
 
@@ -164,10 +167,10 @@ There are no sound files. [`ui/Sound.cpp`](https://github.com/howlongtillimgone/
 
 | Screen | What it is |
 |---|---|
-| [`ui/Splash.cpp`](https://github.com/howlongtillimgone/parasite-client-bedrock/blob/main/client/src/ui/Splash.cpp) | About 2.4 seconds when the client loads: smoke and veins, the emblem, PARASITE CLIENT and the keys. Any key or click skips it; it never blocks the game. `splash::play()` replays it. |
-| [`ui/Menu.cpp`](https://github.com/howlongtillimgone/parasite-client-bedrock/blob/main/client/src/ui/Menu.cpp) | The full in-game menu (++insert++, or ++right-shift++ when the launcher isn't open). The game dims and frosts behind smoke and veins, and the panel scales in. It lists `modules::all()` by category, shows the overpowered pages only while the gate allows `OpSelf`, and edits the same `Module` objects as the launcher, so the two stay in sync. |
-| [`ui/HudEditor.cpp`](https://github.com/howlongtillimgone/parasite-client-bedrock/blob/main/client/src/ui/HudEditor.cpp) | The live HUD editor: drag items with snapping to edges, centre lines and other items (hold Alt for none), resize from the corner, click for an item's style, add items, move the game's own hotbar, chat, scoreboard, boss bars and titles, Ctrl+Z to undo. Started by the launcher's `hudEdit` command, the menu or the Quick Wheel. |
-| [`ui/QuickWheel.cpp`](https://github.com/howlongtillimgone/parasite-client-bedrock/blob/main/client/src/ui/QuickWheel.cpp) | Driven by the Quick Wheel feature (`input.quickwheel`, hold Left Alt): up to eight starred features, flick and release to switch, type to search, right-click to bind a key, an outer ring of profiles, the centre opens the HUD editor. Slots show *ON*, *OFF* or *PAUSED* in large type. Features switch the normal way, so the gate still decides. |
+| [`ui/Splash.cpp`](https://github.com/howlongtillimgone/parasite-client-bedrock/blob/main/client/src/ui/Splash.cpp) | About 2.4 seconds when the client loads: smoke and veins, the emblem on an ink plate, PARASITE CLIENT and a plated key hint. Any key or click skips it; it never blocks the game. `splash::play()` replays it. |
+| [`ui/Menu.cpp`](https://github.com/howlongtillimgone/parasite-client-bedrock/blob/main/client/src/ui/Menu.cpp) | The full in-game menu (++insert++, or ++right-shift++ when the launcher isn't open). The game dims and frosts behind smoke and veins, and the panel scales in. Grouped navigation, a compact feature list and a right-hand inspector. It lists `modules::all()` by category, shows the overpowered pages only while the gate allows `OpSelf`, and edits the same `Module` objects as the launcher, so the two stay in sync. `menuTestPage` still uses the same page indices; `menuTestExpand` selects that feature in the inspector. |
+| [`ui/HudEditor.cpp`](https://github.com/howlongtillimgone/parasite-client-bedrock/blob/main/client/src/ui/HudEditor.cpp) | The live HUD editor: drag items with snapping to edges, centre lines and other items (hold Alt for none), resize from the corner, click for an item's style, add items, move the game's own hotbar, chat, scoreboard, boss bars and titles, Ctrl+Z to undo. The backdrop uses `hudkit::frostBackdrop`, smoke and veins; the selected item gets gold ticks. Started by the launcher's `hudEdit` command, the menu or the Quick Wheel. |
+| [`ui/QuickWheel.cpp`](https://github.com/howlongtillimgone/parasite-client-bedrock/blob/main/client/src/ui/QuickWheel.cpp) | Driven by the Quick Wheel feature (`input.quickwheel`, hold Left Alt): up to eight starred features, flick and release to switch, type to search, right-click to bind a key, an outer ring of profiles, the centre opens the HUD editor. Slots show *ON*, *OFF* or *PAUSED* in Oswald. The backdrop uses `hudkit::frostBackdrop` (DirectX 11 blur, DirectX 12 ink wash). Features switch the normal way, so the gate still decides. |
 
 User-facing details: [The in-game menu](../using/in-game-menu.md), [HUD, editor and effects](../using/hud.md), [Quick Wheel](../using/quick-wheel.md).
 

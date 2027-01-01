@@ -16,7 +16,7 @@ You always see the mode in three places: the badge at the top left of the game, 
 
 Every feature has a **scope** that says where it may run. The [feature catalogue](features.md) shows each feature's scope with a badge.
 
-| Scope | Catalogue badge | Tag on the card | <span class="pc-mode sp">SINGLE-PLAYER</span> | <span class="pc-mode hosted">HOSTED</span> | <span class="pc-mode server">SERVER</span> |
+| Scope | Catalogue badge | Tag in the menus | <span class="pc-mode sp">SINGLE-PLAYER</span> | <span class="pc-mode hosted">HOSTED</span> | <span class="pc-mode server">SERVER</span> |
 |---|---|---|:-:|:-:|:-:|
 | **QoL** (quality of life) | :material-earth: Anywhere | none | Yes | Yes | Yes |
 | **OpSelf** ("your worlds") | :material-home: Your worlds | SELF | Yes | Yes | No |

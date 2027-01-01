@@ -37,6 +37,22 @@ float ease(float t) { t = std::clamp(t, 0.f, 1.f); return 1.f - (1.f - t) * (1.f
 
 bool glowOn() { return theme().hudGlow && preset() == Parasite; }
 
+void ticks(ImDrawList* dl, ImVec2 a, ImVec2 b, float vis, ImVec4 colour) {
+    if (vis <= 0.01f) return;
+    const float len = std::min(9.f, std::min(b.x - a.x, b.y - a.y) * 0.28f);
+    if (len < 3.f) return;
+    const ImU32 c = colRaw(colour, vis);
+    const float t = 1.4f;
+    dl->AddLine(ImVec2(a.x, a.y), ImVec2(a.x + len, a.y), c, t);
+    dl->AddLine(ImVec2(a.x, a.y), ImVec2(a.x, a.y + len), c, t);
+    dl->AddLine(ImVec2(b.x, a.y), ImVec2(b.x - len, a.y), c, t);
+    dl->AddLine(ImVec2(b.x, a.y), ImVec2(b.x, a.y + len), c, t);
+    dl->AddLine(ImVec2(a.x, b.y), ImVec2(a.x + len, b.y), c, t);
+    dl->AddLine(ImVec2(a.x, b.y), ImVec2(a.x, b.y - len), c, t);
+    dl->AddLine(ImVec2(b.x, b.y), ImVec2(b.x - len, b.y), c, t);
+    dl->AddLine(ImVec2(b.x, b.y), ImVec2(b.x, b.y - len), c, t);
+}
+
 void glow(ImDrawList* dl, ImVec2 a, ImVec2 b, float rounding, ImVec4 colour, float strength, bool breathe) {
     if (strength <= 0.005f) return;
     if (breathe && animations()) strength *= 0.65f + 0.35f * (0.5f + 0.5f * std::sin((float)ImGui::GetTime() * 2.1f));
@@ -90,13 +106,18 @@ void panel(ImDrawList* dl, ImVec2 a, ImVec2 b, float vis, int accent, float bgAl
                                     IM_COL32(255, 236, 220, 0), IM_COL32(255, 236, 220, 0));
     }
     if (p == Parasite) {
-        dl->AddLine(ImVec2(a.x + r, a.y + 0.5f), ImVec2(b.x - r, a.y + 0.5f), IM_COL32(255, 255, 255, (int)((frostFallback ? 22 : 14) * vis)));   // top gloss
-        dl->AddRect(a, b, colRaw(inkLine(), (frostFallback ? 0.78f : 0.55f) * vis), r);
+        dl->AddLine(ImVec2(a.x + r, a.y + 0.5f), ImVec2(b.x - r, a.y + 0.5f), IM_COL32(255, 255, 255, (int)((frostFallback ? 26 : 16) * vis)));   // top gloss
+        dl->AddRect(a, b, colRaw(inkLine(), (frostFallback ? 0.82f : 0.62f) * vis), r);
+        dl->AddRect(ImVec2(a.x + 1.5f, a.y + 1.5f), ImVec2(b.x - 1.5f, b.y - 1.5f), IM_COL32(255, 236, 210, (int)(18 * vis)), std::max(0.f, r - 1.5f));
+        dl->AddRectFilledMultiColor(ImVec2(a.x + r, a.y + 1.f), ImVec2(b.x - r, a.y + 2.4f),
+                                    ImGui::GetColorU32(ui::accent(0.55f * vis)), ImGui::GetColorU32(gold(0.55f * vis)),
+                                    ImGui::GetColorU32(gold(0.15f * vis)), ImGui::GetColorU32(ui::accent(0.15f * vis)));
+        ticks(dl, ImVec2(a.x + 1.f, a.y + 1.f), ImVec2(b.x - 1.f, b.y - 1.f), 0.85f * vis, gold());
     }
     const bool edge = accent == 1 || (accent == -1 && th.hudAccentEdge && p == Parasite);
     if (edge && b.y - a.y > 6.f) {
         const float inset = std::min(r * 0.7f, (b.y - a.y) * 0.3f);
-        const ImVec2 ea(a.x + 1.f, a.y + inset), eb(a.x + 3.5f, b.y - inset);
+        const ImVec2 ea(a.x + 1.f, a.y + inset), eb(a.x + 4.5f, b.y - inset);
         const ImVec4 top = ui::accent(vis), bot = gold(vis);
         dl->AddRectFilledMultiColor(ea, eb, ImGui::ColorConvertFloat4ToU32(top), ImGui::ColorConvertFloat4ToU32(top),
                                     ImGui::ColorConvertFloat4ToU32(bot), ImGui::ColorConvertFloat4ToU32(bot));
@@ -106,7 +127,7 @@ void panel(ImDrawList* dl, ImVec2 a, ImVec2 b, float vis, int accent, float bgAl
             const float y = ea.y + (phase - 0.3f) * h;
             const float len = std::min(12.f, h * 0.4f);
             const float y0 = std::max(ea.y, y), y1 = std::min(eb.y, y + len);
-            if (y1 > y0) dl->AddRectFilled(ImVec2(ea.x, y0), ImVec2(eb.x, y1), IM_COL32(255, 236, 190, (int)(110 * vis)));
+            if (y1 > y0) dl->AddRectFilled(ImVec2(ea.x, y0), ImVec2(eb.x, y1), IM_COL32(255, 236, 190, (int)(120 * vis)));
         }
         if (glowOn() && seed && b.y - a.y > 14.f) art::edgeVeins(dl, a, b, seed, 0.9f * vis);   // capillaries from the edge
     }
@@ -126,7 +147,10 @@ void key(ImDrawList* dl, ImVec2 a, ImVec2 b, float glow, float rounding, ImVec4 
         }
     dl->AddRectFilled(a, b, colRaw(c, vis), rounding);
     dl->AddRect(a, b, colRaw(mix(inkLine(), gold(), glow * 0.6f), (0.7f + 0.3f * glow) * vis), rounding);
-    if (preset() == Parasite) dl->AddLine(ImVec2(a.x + rounding, a.y + 1.f), ImVec2(b.x - rounding, a.y + 1.f), IM_COL32(255, 255, 255, (int)((10 + 30 * glow) * vis)));
+    if (preset() == Parasite) {
+        dl->AddLine(ImVec2(a.x + rounding, a.y + 1.f), ImVec2(b.x - rounding, a.y + 1.f), IM_COL32(255, 255, 255, (int)((10 + 30 * glow) * vis)));
+        if (glow > 0.2f) ticks(dl, a, b, glow * vis, gold());
+    }
 }
 
 void meter(ImDrawList* dl, ImVec2 a, ImVec2 b, float frac, ImVec4 colour, float vis) {
@@ -205,8 +229,8 @@ void toasts() {
     const int frame = ImGui::GetFrameCount();
     const bool anim = animations();
     const bool big = preset() == Parasite;
-    ImFont* font = fontSemibold();
-    const float fs = ImGui::GetFontSize() * (big ? 1.08f : 1.f);
+    ImFont* font = big ? fontDisplay() : fontSemibold();
+    const float fs = ImGui::GetFontSize() * (big ? 1.02f : 1.f);
     // Sit above the vanilla hotbar and hearts, not on top of them.
     float y = ds.y - std::max(78.f, ds.y * 0.12f);
     for (auto it = ns.rbegin(); it != ns.rend(); ++it) {
@@ -215,8 +239,8 @@ void toasts() {
         const uint64_t key = std::hash<std::string>{}(it->text) ^ (uint64_t)((GetTickCount64() - (uint64_t)(age * 1000.0)) / 25);
         const Kind kind = kindOf(it->text);
         const ImVec2 ts = font->CalcTextSizeA(fs, FLT_MAX, 0.f, it->text.c_str());
-        const float sym = big ? 28.f : 0.f;
-        const float w = std::max(big ? 188.f : 0.f, ts.x + 28.f + sym), h = ts.y + (big ? 18.f : 14.f);
+        const float sym = big ? 30.f : 0.f;
+        const float w = std::max(big ? 210.f : 0.f, ts.x + 32.f + sym), h = ts.y + (big ? 22.f : 14.f);
         const float in = anim ? ease((float)(age / 0.22)) : 1.f;
         const float out = age > kLife - 0.35 ? (float)((age - (kLife - 0.35)) / 0.35) : 0.f;
         const float vis = std::clamp(in * (1.f - out), 0.f, 1.f);
@@ -234,13 +258,13 @@ void toasts() {
         const ImVec4 c = kind == Kind::On ? gold() : kind == Kind::Off ? ImVec4(0.604f, 0.561f, 0.537f, 1.f) : it->color;
         // Arrives with a flare in its colour.
         if (glowOn() && age < 0.7) glow(dl, a, b, theme().hudRounding, c, (float)(1.0 - age / 0.7) * 1.2f * vis, false);
-        panel(dl, a, b, vis, 0, std::max(theme().hudBgAlpha, 0.66f), 0.f, big ? (uint32_t)key | 1u : 0u);
-        dl->AddRectFilled(ImVec2(a.x + 1.f, a.y + 4.f), ImVec2(a.x + 4.f, b.y - 4.f), colRaw(c, vis), 2.f);
-        if (big && glowOn()) art::edgeVeins(dl, a, b, (uint32_t)(key >> 7) | 1u, 0.8f * vis);
+        panel(dl, a, b, vis, 1, std::max(theme().hudBgAlpha, 0.70f), age < 0.45 ? (float)(1.0 - age / 0.45) : 0.f, big ? (uint32_t)key | 1u : 0u);
+        dl->AddRectFilled(ImVec2(a.x + 1.f, a.y + 5.f), ImVec2(a.x + 5.f, b.y - 5.f), colRaw(c, vis), 2.f);
+        if (big) ticks(dl, a, b, 0.7f * vis, c);
         const float left = (float)std::clamp(1.0 - age / kLife, 0.0, 1.0);
-        dl->AddRectFilled(ImVec2(a.x + 8.f, b.y - 2.5f), ImVec2(a.x + 8.f + (w - 16.f) * left, b.y - 1.f), colRaw(c, 0.55f * vis));
-        if (big) symbol(dl, ImVec2(a.x + 12.f + sym * 0.5f, (a.y + b.y) * 0.5f - 1.f), 10.f, kind, c, vis);
-        dl->AddText(font, fs, ImVec2(a.x + 15.f + sym, (a.y + b.y - ts.y) * 0.5f - 1.f), colRaw(kText, vis), it->text.c_str());
+        dl->AddRectFilled(ImVec2(a.x + 10.f, b.y - 3.f), ImVec2(a.x + 10.f + (w - 20.f) * left, b.y - 1.2f), colRaw(c, 0.7f * vis));
+        if (big) symbol(dl, ImVec2(a.x + 14.f + sym * 0.5f, (a.y + b.y) * 0.5f - 1.f), 10.f, kind, c, vis);
+        dl->AddText(font, fs, ImVec2(a.x + 16.f + sym, (a.y + b.y - ts.y) * 0.5f - 1.f), colRaw(kText, vis), it->text.c_str());
         y = targetY - 6.f;
     }
     if (frame % 300 == 0)

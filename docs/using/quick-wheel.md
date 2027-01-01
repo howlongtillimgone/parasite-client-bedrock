@@ -4,7 +4,7 @@ Hold ++left-alt++ while playing and a wheel of your favourite features opens in 
 
 <figure markdown="span">
   ![The Quick Wheel open in a world, with four favourites](../assets/screenshots/quick-wheel.jpg){ width="900" }
-  <figcaption>The Quick Wheel: favourites around the ring (on ones in gold), the middle opens the HUD editor.</figcaption>
+  <figcaption>The Quick Wheel: favourites around the ring (on ones in gold), the middle opens the HUD editor. Recapture this picture in the game after the overlay overhaul.</figcaption>
 </figure>
 
 The wheel is itself a feature, **Quick Wheel**, in the [Input group](features.md#input). It's on by default.
@@ -24,14 +24,14 @@ The wheel is itself a feature, **Quick Wheel**, in the [Input group](features.md
 | Apply a profile | Point past the slots into the outer ring, at a profile, and let go (or click). |
 | Cancel | ++esc++ clears a search; with no search it closes the wheel without switching anything. |
 
-Each slot shows the feature's name, *ON*, *OFF* or *PAUSED* (or *RUN* for a one-press feature like Screenshot), and its key if it has one. Slots for features that are on use a gold fill and a gold *ON*. A paused slot says *PAUSED* in amber. A slot flares gold for a moment when you switch it, and a toast confirms the change.
+The wheel sits on a frosted or ink-washed backdrop with smoke and veins. Gold and red rings frame the disc, and slot names use Oswald. Each slot shows the feature's name, *ON*, *OFF* or *PAUSED* (or *RUN* for a one-press feature like Screenshot), and its key if it has one. Slots for features that are on use a gold fill and a gold *ON*. A paused slot says *PAUSED* in amber. A slot flares gold for a moment when you switch it, and a toast confirms the change. DirectX 11 frosts the game behind the wheel; DirectX 12 uses a denser ink wash.
 
 ## Favourites fill the ring
 
 The ring holds up to **eight** of your favourites. Star features to put them there:
 
 - the star on a feature card in the launcher's **Features** page or on Home,
-- the star on a card in the [in-game menu](in-game-menu.md#feature-cards).
+- the star on a feature row or in the inspector in the [in-game menu](in-game-menu.md#feature-list-and-inspector).
 
 The slots follow the client's own feature order, not the order you starred them in. With no favourites, the middle says *star features in the launcher*.
 
@@ -61,11 +61,11 @@ The profile ring is hidden while you're searching. Turn it off altogether with t
 
 ## Settings
 
-Open the **Quick Wheel** card in the launcher or the in-game menu.
+Open the **Quick Wheel** feature in the launcher or the in-game menu.
 
 | Setting | Default | What it does |
 |---|---|---|
-| Key | ++left-alt++ | The key you hold. Change it with the card's key button. |
+| Key | ++left-alt++ | The key you hold. Change it with the feature's key button. |
 | **Profiles on the outer ring** | On | Shows your profiles around the wheel. |
 | **Mouse sensitivity** | 1.0x (0.3x to 3x) | How far the pointer moves for a given mouse movement. Raise it if you have to move the mouse a long way. |
 

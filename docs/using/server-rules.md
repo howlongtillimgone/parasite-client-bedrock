@@ -76,7 +76,7 @@ A paused feature is still switched **on**, but doesn't run. In practice:
 - It stops acting at once. Freelook and Snap Look hand the camera back; HUD items and markers stop drawing.
 - Its key does nothing.
 - A toast says why: when you join a server where it's paused, when you switch it on there, and when it gets paused while you play (for example you added a rule for the server you're on, or the server moved you to another address). For example *Freelook paused: banned on The Hive* or *Freelook paused: this server isn't identified*. Several features paused for the same reason share one toast: *Freelook and Hitboxes paused: banned on The Hive*.
-- The launcher's card says *Paused: banned on The Hive* in gold. The in-game menu's card is tagged **PAUSED** in amber, with an amber edge. The Active Features list shows it in amber with *PAUSED*.
+- The launcher's card says *Paused: banned on The Hive* in gold. The in-game menu's row is tagged **PAUSED** in amber, with an amber wash. The Active Features list shows it in amber with *PAUSED*.
 - It **comes back by itself** as soon as it's allowed again, for example when you leave that server. You don't need to switch it on again.
 
 You can switch a server-rules feature on or off at any time, even while it's paused. It simply waits until it's allowed.

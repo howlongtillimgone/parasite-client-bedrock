@@ -223,9 +223,9 @@ void draw() {
     const bool profs = !g_profiles.empty() && g_search.empty();
     const float R = (profs ? kProfOut : kOuter) * scale + 10.f;
 
-    const bool frosted = theme().hudBlur && postfx::blurTexture();
-    dl->AddRectFilled(ImVec2(0, 0), ds, ImGui::GetColorU32(ink((frosted ? 0.34f : 0.52f) * t)));
-    art::smoke(dl, ImVec2(0, 0), ds, 0.45f * t);   // smoke drifting behind, veins creeping in from the sides
+    const bool frosted = hudkit::frostBackdrop(dl, ImVec2(0, 0), ds, t);
+    dl->AddRectFilled(ImVec2(0, 0), ds, ImGui::GetColorU32(ink((frosted ? 0.34f : 0.56f) * t)));
+    art::smoke(dl, ImVec2(0, 0), ds, 0.5f * t);   // smoke drifting behind, veins creeping in from the sides
     const float grow = hudkit::ease((GetTickCount64() - g_openedAt) / 700.f);
     art::veins(dl, ImVec2(0, 0), ds, true, grow * 0.6f, 0.55f * t);
     art::veins(dl, ImVec2(0, 0), ds, false, grow * 0.6f, 0.55f * t);
@@ -234,10 +234,11 @@ void draw() {
         if (void* tex = postfx::blurTexture())
             dl->AddImageRounded(ImTextureRef((ImTextureID)(uintptr_t)tex), ImVec2(c.x - R, c.y - R), ImVec2(c.x + R, c.y + R),
                                 ImVec2((c.x - R) / ds.x, (c.y - R) / ds.y), ImVec2((c.x + R) / ds.x, (c.y + R) / ds.y), IM_COL32(255, 255, 255, (int)(255 * t)), R);
-    dl->AddCircleFilled(c, R, ImGui::GetColorU32(ink((frosted ? 0.55f : 0.78f) * t)), 96);
-    dl->AddCircle(c, R, ImGui::GetColorU32(inkLine(0.9f * t)), 96, 1.5f);
+    dl->AddCircleFilled(c, R, ImGui::GetColorU32(ink((frosted ? 0.58f : 0.82f) * t)), 96);
+    dl->AddCircle(c, R, ImGui::GetColorU32(gold(0.45f * t)), 96, 1.6f);
+    dl->AddCircle(c, R - 4.f, ImGui::GetColorU32(accent(0.35f * t)), 96, 1.1f);
 
-    ImFont* fs = fontSemibold();
+    ImFont* fs = fontDisplay();
     const float base = ImGui::GetFontSize();
     const float r0 = kInner * scale, r1 = kOuter * scale;
     const size_t n = ss.size();

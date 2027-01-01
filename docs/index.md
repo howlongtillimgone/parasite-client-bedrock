@@ -95,7 +95,7 @@ quality-of-life features. You can't switch that off, by design.
 
 <figure markdown="span">
   ![The in-game menu on the HUD page](assets/screenshots/menu-features.jpg){ loading=lazy }
-  <figcaption>The in-game menu (<kbd>Insert</kbd>): feature cards with settings, stars and key binds</figcaption>
+  <figcaption>The in-game menu (<kbd>Insert</kbd>): grouped pages, a feature list and an inspector</figcaption>
 </figure>
 
 <figure markdown="span">

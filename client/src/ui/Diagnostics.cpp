@@ -33,13 +33,14 @@ void row(const char* name, const std::string& value, ImVec4 color = ImVec4(0.93f
 void title(const char* t) {
     ImGui::Spacing();
     ImGui::PushFont(fontDisplay(), ImGui::GetStyle().FontSizeBase * 1.15f);
-    ImGui::TextUnformatted(t);
+    ImGui::TextColored(accent(), "%s", t);
     ImGui::PopFont();
 }
 
 bool beginTable(const char* id) {
     return ImGui::BeginTable(id, 3, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_SizingStretchProp);
 }
+
 
 } // namespace
 
@@ -49,6 +50,8 @@ void drawDiagnostics() {
 
     title("Mode gate");
     ImGui::TextWrapped("Overpowered features only run when every check below says this is your own world. Anything unknown means SERVER mode.");
+    ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.043f, 0.031f, 0.035f, 0.72f));
+    ImGui::BeginChild("##gateplate", ImVec2(0, 0), ImGuiChildFlags_AutoResizeY | ImGuiChildFlags_Borders);
     if (beginTable("gate")) {
         ImGui::TableSetupColumn("Check", ImGuiTableColumnFlags_WidthStretch, 1.3f);
         ImGui::TableSetupColumn("Value", ImGuiTableColumnFlags_WidthStretch, 0.8f);
@@ -64,9 +67,13 @@ void drawDiagnostics() {
         row("Other players", s.otherPlayers < 0 ? std::string("unknown") : std::to_string(s.otherPlayers));
         ImGui::EndTable();
     }
+    ImGui::EndChild();
+    ImGui::PopStyleColor();
 
     title("Game data");
     const auto gd = sdk::status();
+    ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.043f, 0.031f, 0.035f, 0.72f));
+    ImGui::BeginChild("##sigplate", ImVec2(0, 0), ImGuiChildFlags_AutoResizeY | ImGuiChildFlags_Borders);
     if (beginTable("sigs")) {
         ImGui::TableSetupColumn("Item", ImGuiTableColumnFlags_WidthStretch, 1.3f);
         ImGui::TableSetupColumn("Found", ImGuiTableColumnFlags_WidthStretch, 0.8f);
@@ -75,9 +82,13 @@ void drawDiagnostics() {
         for (const auto& it : gd.items) row(it.name.c_str(), it.found ? "yes" : "no", it.found ? ImVec4(0.30f, 0.82f, 0.45f, 1) : ImVec4(0.95f, 0.45f, 0.35f, 1), it.detail);
         ImGui::EndTable();
     }
+    ImGui::EndChild();
+    ImGui::PopStyleColor();
 
     title("Client");
     const auto st = overlay::status();
+    ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.043f, 0.031f, 0.035f, 0.72f));
+    ImGui::BeginChild("##clientplate", ImVec2(0, 0), ImGuiChildFlags_AutoResizeY | ImGuiChildFlags_Borders);
     if (beginTable("client")) {
         ImGui::TableSetupColumn("Item", ImGuiTableColumnFlags_WidthStretch, 1.3f);
         ImGui::TableSetupColumn("Value", ImGuiTableColumnFlags_WidthStretch, 0.8f);
@@ -92,10 +103,12 @@ void drawDiagnostics() {
         row("Data folder", "", ImVec4(1, 1, 1, 1), toUtf8(paths::dataDir().wstring()));
         ImGui::EndTable();
     }
+    ImGui::EndChild();
+    ImGui::PopStyleColor();
 
     title("Log");
-    ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.05f, 0.052f, 0.065f, 1));
-    ImGui::BeginChild("##log", ImVec2(0, 220), ImGuiChildFlags_None, ImGuiWindowFlags_HorizontalScrollbar);
+    ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.035f, 0.024f, 0.028f, 0.95f));
+    ImGui::BeginChild("##log", ImVec2(0, 220), ImGuiChildFlags_Borders, ImGuiWindowFlags_HorizontalScrollbar);
     for (const auto& line : log::recent(120)) {
         const bool err = line.find("[ERROR]") != std::string::npos, warn = line.find("[WARN]") != std::string::npos;
         if (err) ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.95f, 0.45f, 0.35f, 1));

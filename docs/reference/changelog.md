@@ -7,6 +7,11 @@ tested with.
 
 The mode gate is unchanged. Overpowered features still never run on a server, a Realm or someone else's world.
 
+### Overlay
+- **In-game menu.** Grouped navigation, a compact feature list with All / On / Off filters, and an inspector for the selected feature's settings, key, star and HUD look. Profiles, HUD look, Settings and Diagnostics use the same ink plates.
+- **HUD.** Stronger default zones for unmoved items, ink plates with a top red-to-gold bar and gold corner ticks, and Oswald toasts. Saved positions, the live editor and per-item style still work.
+- **Wheel, splash and editor.** The Quick Wheel, splash and HUD editor use the same frost fallback, plates and Oswald labels. DirectX 11 still frosts the frame; DirectX 12 still uses a denser ink wash.
+
 ### New: anywhere, servers included
 - **Frame Time, FPS Graph, Ping Graph, Uptime.** Frame time in milliseconds, small graphs of FPS and ping, and how long the client has been loaded.
 - **Dimension, Player Count, Inventory Fill, Hotbar, Fall Distance, Velocity, Status, Item Finder, Block Face.** Extra HUD items from data the client already reads.

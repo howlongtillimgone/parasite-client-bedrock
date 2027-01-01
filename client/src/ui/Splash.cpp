@@ -74,11 +74,13 @@ void frame() {
     art::veins(dl, ImVec2(0, 0), ds, true, grow, 0.85f * a);
     art::veins(dl, ImVec2(0, 0), ds, false, grow, 0.85f * a);
 
-    // The emblem scales in, with a red glow that breathes.
+    // The emblem scales in, with a red glow that breathes, on a plated square.
     const float e = std::min(ds.x, ds.y) * 0.17f;
     const float es = 0.65f + 0.35f * hudkit::ease(clamp01((t - 0.2) / 0.55));
     const float ea = clamp01((t - 0.2) / 0.35) * out;
     const ImVec2 ea0(c.x - e * es * 0.5f, c.y - e * es * 0.62f), ea1(c.x + e * es * 0.5f, c.y + e * es * 0.38f);
+    const ImVec2 plate0(ea0.x - 14.f, ea0.y - 14.f), plate1(ea1.x + 14.f, ea1.y + 14.f);
+    hudkit::panel(dl, plate0, plate1, ea, 1, 0.72f, 0.f, 3u);
     hudkit::glow(dl, ImVec2(ea0.x + e * 0.15f, ea0.y + e * 0.15f), ImVec2(ea1.x - e * 0.15f, ea1.y - e * 0.15f), e * 0.4f, accent(), 2.2f * ea, true);
     art::emblem(dl, ea0, ea1, ea);
 
@@ -106,13 +108,15 @@ void frame() {
     const char* hint = "Insert: menu    ·    Left Alt: quick wheel    ·    Right Shift: launcher";
     const ImVec2 hsz = f->CalcTextSizeA(hs, FLT_MAX, 0.f, hint);
     const float ha = clamp01((t - 1.05) / 0.4) * out;
+    const ImVec2 ha0(c.x - hsz.x * 0.5f - 16.f, y + fs * 1.32f), ha1(c.x + hsz.x * 0.5f + 16.f, y + fs * 1.32f + hsz.y + 12.f);
+    hudkit::panel(dl, ha0, ha1, ha, 1, 0.7f);
     dl->AddText(f, hs, ImVec2(c.x - hsz.x * 0.5f + 1.f, y + fs * 1.38f + 1.f), IM_COL32(0, 0, 0, (int)(140 * ha)), hint);
-    dl->AddText(f, hs, ImVec2(c.x - hsz.x * 0.5f, y + fs * 1.38f), ImGui::GetColorU32(ImVec4(0.86f, 0.82f, 0.78f, ha)), hint);
+    dl->AddText(fontDisplay(), hs, ImVec2(c.x - hsz.x * 0.5f, y + fs * 1.38f), ImGui::GetColorU32(ImVec4(0.86f, 0.82f, 0.78f, ha)), hint);
     const char* skip = "Any key or click skips";
     const float ss = hs * 0.88f;
     const ImVec2 sk = f->CalcTextSizeA(ss, FLT_MAX, 0.f, skip);
     const float sa = clamp01((t - 1.25) / 0.35) * out;
-    dl->AddText(f, ss, ImVec2(c.x - sk.x * 0.5f, y + fs * 1.78f), ImGui::GetColorU32(ImVec4(0.604f, 0.561f, 0.537f, sa)), skip);
+    dl->AddText(f, ss, ImVec2(c.x - sk.x * 0.5f, y + fs * 1.95f), ImGui::GetColorU32(ImVec4(0.604f, 0.561f, 0.537f, sa)), skip);
     const float lw = (hsz.x + 40.f) * hudkit::ease(clamp01((t - 0.9) / 0.6));
     const float ly = y + fs * 1.22f;
     dl->AddRectFilledMultiColor(ImVec2(c.x - lw * 0.5f, ly), ImVec2(c.x + lw * 0.5f, ly + 2.f), ImGui::GetColorU32(accent(a)), ImGui::GetColorU32(gold(a)),
