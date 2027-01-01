@@ -26,7 +26,7 @@ Only one launcher runs at a time. Starting it again brings the open window to th
 
 | Control | What it does |
 |---|---|
-| Status chips | Whether Minecraft for Windows was found and which version it is (*tested* or *not tested*), whether it's running, and whether the client is loaded. Warnings appear here too, such as *ParasiteClient.dll missing*, or, after an update, *The game has client 0.2.0 - Reload client to use 0.3.0*. |
+| Status chips | Whether Minecraft for Windows was found and which version it is (*tested* or *not tested*), whether it's running, and whether the client is loaded. Warnings appear here too, such as *ParasiteClient.dll missing*, or, after an update, *The game has client 0.3.0 - Reload client to use 0.4.0*. |
 | **Launch Minecraft & inject** | Starts Minecraft, waits until it has finished starting, then loads the client. When the game is already running, it says **Inject into Minecraft**. Greyed out while the game isn't found or the DLL is missing. |
 | **Reload client** | Shown while the client is loaded. Unloads it and loads the newest `ParasiteClient.dll`, without restarting the game. |
 | **Unload** | Shown while the client is loaded. Removes the client from the game. |

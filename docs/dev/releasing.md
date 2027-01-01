@@ -27,7 +27,7 @@ GitHub CLI (`gh`, signed in) for publishing, and Python with Pillow only if the 
 4. **Build and check it**, without publishing:
 
     ```powershell
-    .\tools\release\make_release.ps1 -Version 0.3.0
+    .\tools\release\make_release.ps1 -Version 0.4.0
     ```
 
     It checks the version numbers agree and the changelog has the section, rebuilds Release, runs the gate tests
@@ -36,10 +36,10 @@ GitHub CLI (`gh`, signed in) for publishing, and Python with Pillow only if the 
 5. **Publish**:
 
     ```powershell
-    .\tools\release\make_release.ps1 -Version 0.3.0 -Publish
+    .\tools\release\make_release.ps1 -Version 0.4.0 -Publish
     ```
 
-    The same steps, then it tags `v0.3.0`, pushes the tag, creates the GitHub release with the four files and the
+    The same steps, then it tags `v0.4.0`, pushes the tag, creates the GitHub release with the four files and the
     notes, and checks that `releases/latest/download/latest.json` now names the new version and that the published
     installer matches its SHA-256. From then on, every open launcher offers the update within 6 hours.
 

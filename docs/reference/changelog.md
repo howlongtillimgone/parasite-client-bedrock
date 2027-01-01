@@ -5,7 +5,11 @@ tested with.
 
 ## Unreleased
 
+## 0.4.0: overlay overhaul and 38 new features
+
 The mode gate is unchanged. Overpowered features still never run on a server, a Realm or someone else's world.
+
+In-game testing of this version is still outstanding. Overlay screenshots in the docs still show the previous overlay and need recapturing.
 
 ### Overlay
 - **In-game menu.** Grouped navigation, a compact feature list with All / On / Off filters, and an inspector for the selected feature's settings, key, star and HUD look. Profiles, HUD look, Settings and Diagnostics use the same ink plates.

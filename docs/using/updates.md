@@ -26,7 +26,7 @@ but only when you click.
     If anything doesn't match, nothing is installed: the box says why, with a **Try again** button.
 4. **It installs quietly.** The launcher starts the installer without any windows and closes. The installer puts the
    new version in the same folder, keeps your `data` folder, and opens the launcher again. Activity on Home then says
-   *Updated from 0.2.0 to 0.3.0*.
+   *Updated from 0.3.0 to 0.4.0*.
 
 <figure markdown="span">
   ![Home with the Update box at the top of the right-hand column](../assets/screenshots/launcher-update.jpg){ width="900" }
@@ -36,7 +36,7 @@ but only when you click.
 ## If Minecraft is running
 
 Updating the launcher doesn't touch a game that's already running. The game keeps the client it loaded until you
-reload it. After an update, Home says so: *The game has client 0.2.0 - Reload client to use 0.3.0*. Click
+reload it. After an update, Home says so: *The game has client 0.3.0 - Reload client to use 0.4.0*. Click
 **Reload client** (no need to restart Minecraft), or just carry on and the new client loads next time.
 
 ## Settings → Updates
