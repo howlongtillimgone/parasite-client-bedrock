@@ -1,6 +1,7 @@
 #include "pch.hpp"
 #include "ui/HudKit.hpp"
 #include "ui/Theme.hpp"
+#include "ui/HudEditor.hpp"
 #include "modules/ModuleManager.hpp"
 #include "render/PostFx.hpp"
 #include "ui/Art.hpp"
@@ -77,11 +78,20 @@ void panel(ImDrawList* dl, ImVec2 a, ImVec2 b, float vis, int accent, float bgAl
             }
         }
     }
-    const float tint = p == Minimal ? alpha * 0.85f : std::min(1.f, alpha + (blurred ? 0.08f : 0.12f));
+    // DirectX 12 (and the first frame on DirectX 11) has no blur texture. A denser ink wash plus a faint top
+    // highlight keeps panels readable without inventing a second GPU blur path.
+    const bool frostFallback = th.hudBlur && !blurred && alpha > 0.02f;
+    const float tint = p == Minimal ? (frostFallback ? std::min(1.f, alpha * 0.85f + 0.18f) : alpha * 0.85f)
+                                    : std::min(1.f, alpha + (blurred ? 0.08f : frostFallback ? 0.28f : 0.12f));
     dl->AddRectFilled(a, b, colRaw(kPanel, tint * vis), r);
+    if (frostFallback && p != Classic) {
+        const float mid = a.y + (b.y - a.y) * 0.42f;
+        dl->AddRectFilledMultiColor(a, ImVec2(b.x, mid), IM_COL32(255, 236, 220, (int)(18 * vis)), IM_COL32(255, 236, 220, (int)(18 * vis)),
+                                    IM_COL32(255, 236, 220, 0), IM_COL32(255, 236, 220, 0));
+    }
     if (p == Parasite) {
-        dl->AddLine(ImVec2(a.x + r, a.y + 0.5f), ImVec2(b.x - r, a.y + 0.5f), IM_COL32(255, 255, 255, (int)(14 * vis)));   // top gloss
-        dl->AddRect(a, b, colRaw(inkLine(), 0.55f * vis), r);
+        dl->AddLine(ImVec2(a.x + r, a.y + 0.5f), ImVec2(b.x - r, a.y + 0.5f), IM_COL32(255, 255, 255, (int)((frostFallback ? 22 : 14) * vis)));   // top gloss
+        dl->AddRect(a, b, colRaw(inkLine(), (frostFallback ? 0.78f : 0.55f) * vis), r);
     }
     const bool edge = accent == 1 || (accent == -1 && th.hudAccentEdge && p == Parasite);
     if (edge && b.y - a.y > 6.f) {
@@ -197,15 +207,16 @@ void toasts() {
     const bool big = preset() == Parasite;
     ImFont* font = fontSemibold();
     const float fs = ImGui::GetFontSize() * (big ? 1.08f : 1.f);
-    float y = ds.y - 26.f;
+    // Sit above the vanilla hotbar and hearts, not on top of them.
+    float y = ds.y - std::max(78.f, ds.y * 0.12f);
     for (auto it = ns.rbegin(); it != ns.rend(); ++it) {
         constexpr double kLife = 4.0;
         const double age = it->age;
         const uint64_t key = std::hash<std::string>{}(it->text) ^ (uint64_t)((GetTickCount64() - (uint64_t)(age * 1000.0)) / 25);
         const Kind kind = kindOf(it->text);
         const ImVec2 ts = font->CalcTextSizeA(fs, FLT_MAX, 0.f, it->text.c_str());
-        const float sym = big ? 30.f : 0.f;
-        const float w = std::max(big ? 200.f : 0.f, ts.x + 34.f + sym), h = ts.y + (big ? 22.f : 16.f);
+        const float sym = big ? 28.f : 0.f;
+        const float w = std::max(big ? 188.f : 0.f, ts.x + 28.f + sym), h = ts.y + (big ? 18.f : 14.f);
         const float in = anim ? ease((float)(age / 0.22)) : 1.f;
         const float out = age > kLife - 0.35 ? (float)((age - (kLife - 0.35)) / 0.35) : 0.f;
         const float vis = std::clamp(in * (1.f - out), 0.f, 1.f);
@@ -230,12 +241,26 @@ void toasts() {
         dl->AddRectFilled(ImVec2(a.x + 8.f, b.y - 2.5f), ImVec2(a.x + 8.f + (w - 16.f) * left, b.y - 1.f), colRaw(c, 0.55f * vis));
         if (big) symbol(dl, ImVec2(a.x + 12.f + sym * 0.5f, (a.y + b.y) * 0.5f - 1.f), 10.f, kind, c, vis);
         dl->AddText(font, fs, ImVec2(a.x + 15.f + sym, (a.y + b.y - ts.y) * 0.5f - 1.f), colRaw(kText, vis), it->text.c_str());
-        y = targetY - 8.f;
+        y = targetY - 6.f;
     }
     if (frame % 300 == 0)
         for (auto it = g_toastY.begin(); it != g_toastY.end();) it = frame - it->second.seen > 60 ? g_toastY.erase(it) : std::next(it);
 }
 
 bool blurDrawn() { return g_blurFrame >= 0 && ImGui::GetFrameCount() - g_blurFrame <= 1; }
+
+bool frostBackdrop(ImDrawList* dl, ImVec2 a, ImVec2 b, float vis) {
+    if (vis <= 0.004f || !theme().hudBlur) return false;
+    if (void* t = postfx::blurTexture()) {
+        dl->AddImage(ImTextureRef((ImTextureID)(uintptr_t)t), a, b, ImVec2(0, 0), ImVec2(1, 1), IM_COL32(255, 255, 255, (int)(255 * vis)));
+        g_blurFrame = ImGui::GetFrameCount();
+        return true;
+    }
+    // DirectX 12: no GPU blur. A second ink wash darkens the game enough that menu text stays readable.
+    dl->AddRectFilled(a, b, colRaw(ink(), 0.22f * vis));
+    return false;
+}
+
+bool idleHidden() { return !hudeditor::active(); }
 
 } // namespace pc::ui::hudkit

@@ -204,14 +204,21 @@ bool Module::hudBegin(ImVec2 defaultFrac, bool background) {
         const ImVec2 sz(m_hudLastSize.x * ds.x, m_hudLastSize.y * ds.y);
         if (sz.x > 0 && sz.y > 0) {
             const float startY = pos.y;
+            // Vanilla hotbar, hearts, hunger and XP sit in the bottom centre. Unplaced items stay out of that band.
+            const ImVec2 hotA(ds.x * 0.26f, ds.y * 0.78f), hotB(ds.x * 0.74f, ds.y);
+            auto hitsHotbar = [&](ImVec2 p) {
+                return p.x < hotB.x && p.x + sz.x > hotA.x && p.y < hotB.y && p.y + sz.y > hotA.y;
+            };
+            if (hitsHotbar(pos)) pos.y = std::max(4.f, hotA.y - sz.y - 6.f);
             for (int pass = 0; pass < 24; ++pass) {
                 bool moved = false;
                 for (const auto& r : g_flow) {
                     if (!(pos.x < r.b.x && pos.x + sz.x > r.a.x && pos.y < r.b.y && pos.y + sz.y > r.a.y)) continue;
-                    if (r.b.y + 4.f + sz.y <= ds.y - 4.f) pos.y = r.b.y + 4.f;      // below it
-                    else { pos.x = r.b.x + 6.f; pos.y = startY; }                     // no room below: a new column to the right
+                    if (r.b.y + 3.f + sz.y <= ds.y - 4.f && !hitsHotbar(ImVec2(pos.x, r.b.y + 3.f))) pos.y = r.b.y + 3.f;      // below it
+                    else { pos.x = r.b.x + 5.f; pos.y = startY; }                     // no room below: a new column to the right
                     moved = true;
                 }
+                if (hitsHotbar(pos)) { pos.y = std::max(4.f, hotA.y - sz.y - 6.f); moved = true; }
                 if (!moved) break;
             }
         }
@@ -228,7 +235,7 @@ bool Module::hudBegin(ImVec2 defaultFrac, bool background) {
     features::hud::layoutOverride() = m_styleLayout ? *m_styleLayout : 0;
     features::hud::itemFlare() = 0.f;
     const bool big = features::hud::bigNumbers();
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, background ? ImVec2(edge ? (big ? 13.f : 10.f) : (big ? 11.f : 8.f), big ? 6.f : 5.f) : ImVec2(0, 0));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, background ? ImVec2(edge ? (big ? 11.f : 9.f) : (big ? 9.f : 7.f), big ? 5.f : 4.f) : ImVec2(0, 0));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, imguiDrag ? 1.f : 0.f);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, th.hudRounding);
     ImGui::PushStyleVar(ImGuiStyleVar_Alpha, std::max(0.001f, ImGui::GetStyle().Alpha * vis));

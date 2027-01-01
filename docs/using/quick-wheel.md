@@ -12,7 +12,7 @@ The wheel is itself a feature, **Quick Wheel**, in the [Input group](features.md
 ## Using it
 
 1. **Hold the key** (++left-alt++ unless you changed it) while you're playing. The wheel opens after a moment, so a quick tap of the key doesn't open it.
-2. **Point with the mouse.** Move the mouse towards a slot. A gold dot shows where you're pointing, the slot grows and glows, and the middle shows its name and whether it's *ON* or *OFF*. The mouse doesn't turn your view while the wheel is open.
+2. **Point with the mouse.** Move the mouse towards a slot. A gold ringed dot shows where you're pointing, the slot grows, fills red and takes a gold edge, and the middle shows its name and whether it's *ON*, *OFF* or *PAUSED*. The mouse doesn't turn your view while the wheel is open.
 3. **Let go of the key.** The slot you're pointing at switches on or off, and the wheel closes. If you're pointing at the middle, nothing changes.
 
 | Also | How |
@@ -24,7 +24,7 @@ The wheel is itself a feature, **Quick Wheel**, in the [Input group](features.md
 | Apply a profile | Point past the slots into the outer ring, at a profile, and let go (or click). |
 | Cancel | ++esc++ clears a search; with no search it closes the wheel without switching anything. |
 
-Each slot shows the feature's name, *ON* or *off* (or *run* for a one-press feature like Screenshot), and its key if it has one. Slots for features that are on are gold. A slot flares gold for a moment when you switch it, and a toast confirms the change.
+Each slot shows the feature's name, *ON*, *OFF* or *PAUSED* (or *RUN* for a one-press feature like Screenshot), and its key if it has one. Slots for features that are on use a gold fill and a gold *ON*. A paused slot says *PAUSED* in amber. A slot flares gold for a moment when you switch it, and a toast confirms the change.
 
 ## Favourites fill the ring
 

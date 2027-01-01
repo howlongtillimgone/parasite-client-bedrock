@@ -112,7 +112,7 @@ How every HUD item, toast, the Quick Wheel and the in-game menu look. The in-gam
 | **Corner rounding** | 0 to 14 px |
 | **HUD size** | 0.75x to 1.6x |
 | **Sound effects** | Off to 100% |
-| Switches | Frosted blur behind HUD items (DirectX 11 only), Animations, Glow and pulse, Red/gold accent edge, Text shadow on HUD items, Splash when the client loads |
+| Switches | Frosted blur behind HUD items (DirectX 11 blurs the frame; DirectX 12 uses a denser ink wash), Animations, Glow and pulse, Red/gold accent edge, Text shadow on HUD items, Splash when the client loads |
 | **Edit layout in game** | Opens the live HUD editor and brings Minecraft to the front. |
 | **Reset HUD positions** | Puts every HUD item back where it started. |
 

@@ -39,13 +39,13 @@ public:
         }
         if (!hudBegin(ImVec2(0.86f, 0.012f), false)) { hudEnd(); return; }
         ImFont* f = ui::fontSemibold();
-        const float fs = ImGui::GetFontSize(), rowH = fs + 7.f;
+        const float fs = ImGui::GetFontSize(), rowH = fs + 5.f;
         struct Line { Module* m; std::string text; float w; };
         std::vector<Line> lines;
         for (auto& [m, r] : m_rows) {
             std::string t = m->name();
             if (*m_keys && m->key() > 0) t += "  [" + input::keyName(m->key()) + "]";
-            if (m->paused()) t += "  (paused)";
+            if (m->paused()) t += "  PAUSED";
             lines.push_back({ m, t, f->CalcTextSizeA(fs, FLT_MAX, 0.f, t.c_str()).x });
         }
         if (*m_sort == 0) std::sort(lines.begin(), lines.end(), [](const Line& a, const Line& b) { return a.w > b.w || (a.w == b.w && a.text < b.text); });
@@ -73,9 +73,9 @@ public:
             const ImVec4 bar(ac.x + (g.x - ac.x) * k, ac.y + (g.y - ac.y) * k, ac.z + (g.z - ac.z) * k, v * alpha);
             if (right) dl->AddRectFilled(ImVec2(b.x - 2.5f, a.y), b, ImGui::GetColorU32(bar));
             else dl->AddRectFilled(a, ImVec2(a.x + 2.5f, b.y), ImGui::GetColorU32(bar));
-            const ImVec4 tc = l.m->paused() ? ImVec4(0.604f, 0.561f, 0.537f, v * alpha) : ImVec4(0.953f, 0.929f, 0.906f, v * alpha);
-            if (ui::theme().hudShadow) dl->AddText(f, fs, ImVec2(a.x + 9.f + 1.f, a.y + 3.5f + 1.f), IM_COL32(0, 0, 0, (int)(140 * v * alpha)), l.text.c_str());
-            dl->AddText(f, fs, ImVec2(a.x + 9.f, a.y + 3.5f), ImGui::GetColorU32(tc), l.text.c_str());
+            const ImVec4 tc = l.m->paused() ? ImVec4(0.98f, 0.70f, 0.16f, v * alpha) : ImVec4(0.953f, 0.929f, 0.906f, v * alpha);
+            if (ui::theme().hudShadow) dl->AddText(f, fs, ImVec2(a.x + 8.f + 1.f, a.y + 2.5f + 1.f), IM_COL32(0, 0, 0, (int)(140 * v * alpha)), l.text.c_str());
+            dl->AddText(f, fs, ImVec2(a.x + 8.f, a.y + 2.5f), ImGui::GetColorU32(tc), l.text.c_str());
             y += rowH * v;
         }
         ImGui::Dummy(ImVec2(maxW, std::max(rowH, y)));
@@ -117,7 +117,8 @@ public:
             dl->AddText(f, fs * 0.85f, ImVec2(p.x + (cw - ks.x) * 0.5f, p.y + (ch - ks.y) * 0.5f), IM_COL32(243, 237, 231, (int)(255 * alpha)), k.c_str());
             ImGui::Dummy(ImVec2(cw, ch));
             ImGui::SameLine(0, 8);
-            hud::text(m->name().c_str(), on ? ui::gold() : ImVec4(0.604f, 0.561f, 0.537f, 1.f));
+            hud::text(m->paused() ? (m->name() + "  PAUSED").c_str() : m->name().c_str(),
+                      m->paused() ? ImVec4(0.98f, 0.70f, 0.16f, 1.f) : on ? ui::gold() : ImVec4(0.604f, 0.561f, 0.537f, 1.f));
             ++shown;
         }
         if (!shown) hud::text(*m_offHidden ? "nothing on" : "no keys bound yet", ImVec4(0.604f, 0.561f, 0.537f, 1.f));

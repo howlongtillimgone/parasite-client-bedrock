@@ -139,7 +139,14 @@ void settingsEditor(Module* m) {
             if (style && !lookShown) { lookShown = true; ImGui::Spacing(); eyebrow("LOOK ON THE HUD", gold()); }
             ImGui::PushID(s.id.c_str());
             switch (s.kind) {
-            case Setting::Kind::Bool: changed |= ImGui::Checkbox(s.label.c_str(), &s.b); break;
+            case Setting::Kind::Bool: {
+                ImGui::AlignTextToFramePadding();
+                ImGui::TextUnformatted(s.label.c_str());
+                const float sw = ImGui::GetFrameHeight() * 0.82f * 1.85f;
+                ImGui::SameLine(ImGui::GetWindowContentRegionMax().x - sw);
+                changed |= toggleSwitch("##sw", &s.b);
+                break;
+            }
             case Setting::Kind::Float: changed |= ImGui::SliderFloat(s.label.c_str(), &s.f, s.fmin, s.fmax, s.format); break;
             case Setting::Kind::Int: changed |= ImGui::SliderInt(s.label.c_str(), &s.i, s.imin, s.imax); break;
             case Setting::Kind::Color: changed |= ImGui::ColorEdit4(s.label.c_str(), &s.color.x, ImGuiColorEditFlags_AlphaBar | ImGuiColorEditFlags_NoInputs); break;
@@ -179,15 +186,18 @@ void card(Module* m) {
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(14, 11));
     ImGui::PushStyleVar(ImGuiStyleVar_ChildRounding, 10.f);
     ImGui::PushStyleVar(ImGuiStyleVar_ChildBorderSize, 1.f);
-    ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.086f, 0.063f, 0.067f, 0.94f));
-    ImGui::PushStyleColor(ImGuiCol_Border, m->enabled() ? accent(0.55f) : inkLine(0.9f));
+    const bool paused = m->paused();
+    ImGui::PushStyleColor(ImGuiCol_ChildBg, paused ? ImVec4(0.12f, 0.09f, 0.05f, 0.94f) : ImVec4(0.086f, 0.063f, 0.067f, 0.94f));
+    ImGui::PushStyleColor(ImGuiCol_Border, paused ? ImVec4(0.98f, 0.70f, 0.16f, 0.85f) : m->enabled() ? accent(0.55f) : inkLine(0.9f));
     // Hover glow (from last frame's hover state, so it sits behind the card).
     pdl->ChannelsSplit(2);
     pdl->ChannelsSetCurrent(1);
     ImGui::BeginChild("card", ImVec2(w, 0), ImGuiChildFlags_AutoResizeY | ImGuiChildFlags_AlwaysUseWindowPadding | ImGuiChildFlags_Borders, ImGuiWindowFlags_NoScrollbar);
     ImDrawList* dl = ImGui::GetWindowDrawList();
     const ImVec2 cp = ImGui::GetWindowPos();
-    if (m->enabled()) {   // switched on: the red-to-gold edge
+    if (paused) {
+        dl->AddRectFilled(ImVec2(cp.x + 1, cp.y + 10), ImVec2(cp.x + 4, cp.y + ImGui::GetWindowHeight() - 10), IM_COL32(250, 178, 40, 230), 1.f);
+    } else if (m->enabled()) {   // switched on: the red-to-gold edge
         dl->AddRectFilledMultiColor(ImVec2(cp.x + 1, cp.y + 10), ImVec2(cp.x + 4, cp.y + ImGui::GetWindowHeight() - 10), ImGui::GetColorU32(accent()),
                                     ImGui::GetColorU32(accent()), ImGui::GetColorU32(gold()), ImGui::GetColorU32(gold()));
     }
@@ -200,7 +210,8 @@ void card(Module* m) {
     ImGui::TextColored(avail ? kText : kDim, "%s", nm.c_str());
     const bool nameClicked = ImGui::IsItemClicked();
     ImGui::PopFont();
-    if (m->scope() == gate::Scope::Restricted) { ImGui::SameLine(); ImGui::TextColored(ImVec4(0.435f, 0.659f, 1.f, 1), m->paused() ? "SERVER RULES - PAUSED" : "SERVER RULES"); }
+    if (paused) { ImGui::SameLine(); ImGui::TextColored(ImVec4(0.98f, 0.70f, 0.16f, 1), "PAUSED"); }
+    else if (m->scope() == gate::Scope::Restricted) { ImGui::SameLine(); ImGui::TextColored(ImVec4(0.435f, 0.659f, 1.f, 1), "SERVER RULES"); }
     else if (m->scope() != gate::Scope::QoL) {
         ImGui::SameLine();
         ImGui::TextColored(m->scope() == gate::Scope::OpSolo ? gold() : ImVec4(0.310f, 0.749f, 0.416f, 1), m->scope() == gate::Scope::OpSolo ? "SOLO ONLY" : "SELF");
@@ -223,7 +234,7 @@ void card(Module* m) {
     if (g_bindMsgFor == m->id() && GetTickCount64() - g_bindMsgAt < 4000) ImGui::TextColored(gold(), "%s", g_bindMsg.c_str());
     if (!m->settings().empty()) {
         if (expanded) { ImGui::Separator(); settingsEditor(m); }
-        else ImGui::TextColored(ImVec4(0.769f, 0.729f, 0.706f, 0.6f), "%d setting(s) - click the name", (int)m->settings().size());
+        else ImGui::TextColored(ImVec4(0.769f, 0.729f, 0.706f, 0.72f), "%d setting%s  ·  click the name to open", (int)m->settings().size(), m->settings().size() == 1 ? "" : "s");
     }
     if ((nameClicked || descClicked) && !m->settings().empty()) { g_expanded = expanded ? "" : m->id(); sound::play(sound::Sfx::Tick, 0.45f); }
     const bool hovered = ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows);
@@ -233,7 +244,7 @@ void card(Module* m) {
     const float target = hovered ? 1.f : 0.f;
     const float nt = hovT + (target - hovT) * std::min(1.f, ImGui::GetIO().DeltaTime * 12.f);
     st->SetFloat(hovId, nt);
-    if (nt > 0.01f) hudkit::glow(pdl, p0, ImVec2(p0.x + cs.x, p0.y + cs.y), 10.f, m->enabled() ? gold() : accent(), 0.9f * nt, false);
+    if (nt > 0.01f) hudkit::glow(pdl, p0, ImVec2(p0.x + cs.x, p0.y + cs.y), 10.f, paused ? ImVec4(0.98f, 0.70f, 0.16f, 1.f) : m->enabled() ? gold() : accent(), 0.9f * nt, false);
     pdl->ChannelsMerge();
     ImGui::PopStyleColor(2);
     ImGui::PopStyleVar(3);
@@ -271,10 +282,14 @@ void featurePage(const PageInfo& p) {
         if (!listable(m)) { if (m->scope() == gate::Scope::OpSolo && m->category() == p.cat) ++hiddenSolo; continue; }
         if (p.page == Page::Favourites ? m->favourite() : m->category() == p.cat) list.push_back(m);
     }
+    int onCount = 0, pausedCount = 0;
+    for (Module* m : list) { if (m->enabled()) ++onCount; if (m->paused()) ++pausedCount; }
     eyebrow(p.op ? "YOUR WORLDS" : p.page == Page::Favourites ? "QUICK WHEEL" : "FEATURES");
     heading(p.label);
     if (p.page == Page::Favourites) dim("Your starred features. They're on the Quick Wheel too (hold Left Alt while playing).");
     if (p.op) dim("Overpowered features: they only run in worlds on your PC; the game is checked every time they act.");
+    if (!list.empty()) dim(std::format("{} feature{}, {} on{}.", list.size(), list.size() == 1 ? "" : "s", onCount,
+                                       pausedCount ? std::format(", {} paused by server rules", pausedCount) : "").c_str());
     ImGui::Spacing();
     if (list.empty()) dim(p.page == Page::Favourites ? "Nothing starred yet. Click the star on any feature to add it." : "Nothing here.");
     cardGrid(list);
@@ -288,8 +303,9 @@ void searchPage() {
         if (listable(m) && (lower(m->name()).find(q) != std::string::npos || lower(m->description()).find(q) != std::string::npos)) list.push_back(m);
     eyebrow("SEARCH");
     heading(std::format("\"{}\"", g_search).c_str());
-    dim(std::format("{} feature(s) found.", list.size()).c_str());
+    dim(std::format("{} feature{} found. Overpowered features only show where the mode allows them.", list.size(), list.size() == 1 ? "" : "s").c_str());
     ImGui::Spacing();
+    if (list.empty()) dim("Nothing matches. Clear the search, or pick a page on the left.");
     cardGrid(list);
 }
 
@@ -379,7 +395,7 @@ void lookPage() {
     if (ImGui::SliderFloat("##vol", &vol, 0.f, 100.f, vol < 0.5f ? "off" : "%.0f%%")) { t.soundVolume = vol / 100.f; changed = true; }
     if (ImGui::IsItemDeactivatedAfterEdit()) sound::play(sound::Sfx::Chime, 0.6f);
     ImGui::PopItemWidth();
-    changed |= switchRow("Frosted blur", &t.hudBlur, "The game frosted behind panels (DirectX 11).");
+    changed |= switchRow("Frosted blur", &t.hudBlur, "The game frosted behind panels. DirectX 11 blurs the frame; DirectX 12 uses a denser ink wash instead.");
     changed |= switchRow("Glow and pulse", &t.hudGlow, "Breathing glows, flares when values change, veins on panel edges.");
     changed |= switchRow("Animations", &t.hudAnim);
     changed |= switchRow("Accent edge", &t.hudAccentEdge, "The red-to-gold edge on HUD panels.");
@@ -444,7 +460,7 @@ void rail(float h) {
         if (p.page == Page::Profiles) { ImGui::Spacing(); ImGui::Separator(); ImGui::Spacing(); }
         const bool sel = g_page == p.page && !g_search[0];
         const ImVec2 q = ImGui::GetCursorScreenPos();
-        const float w = ImGui::GetContentRegionAvail().x, rh = ImGui::GetFrameHeight() * 1.3f;
+        const float w = ImGui::GetContentRegionAvail().x, rh = ImGui::GetFrameHeight() * 1.22f;
         if (ImGui::InvisibleButton(p.label, ImVec2(w, rh))) { g_page = p.page; g_expanded.clear(); g_search[0] = 0; sound::play(sound::Sfx::Tick, 0.55f); }
         const bool hov = ImGui::IsItemHovered();
         if (hov) hovered = p.label;
@@ -462,6 +478,16 @@ void rail(float h) {
         float x = q.x + 14;
         if (p.page == Page::Favourites) { star(dl, ImVec2(x + 6, q.y + rh * 0.5f), 6.f, true, ImGui::GetColorU32(gold())); x += 18; }
         dl->AddText(f, fs, ImVec2(x, q.y + (rh - ts.y) * 0.5f), ImGui::GetColorU32(sel ? kText : kSoft), label.c_str());
+        if (p.features) {
+            int n = 0;
+            for (Module* m : modules::all()) {
+                if (!listable(m)) continue;
+                if (p.page == Page::Favourites ? m->favourite() : m->category() == p.cat) ++n;
+            }
+            const std::string count = std::to_string(n);
+            const ImVec2 cs = f->CalcTextSizeA(fs * 0.82f, FLT_MAX, 0.f, count.c_str());
+            dl->AddText(f, fs * 0.82f, ImVec2(q.x + w - cs.x - 10.f, q.y + (rh - cs.y) * 0.5f), ImGui::GetColorU32(sel ? gold() : kDim), count.c_str());
+        }
     }
     if (!hovered.empty() && hovered != g_hoverRail) sound::play(sound::Sfx::Tick, 0.25f);
     g_hoverRail = hovered;
@@ -494,9 +520,8 @@ void drawMenu() {
 
     // Backdrop: the game dimmed and frosted, smoke drifting, veins creeping in from both sides.
     ImDrawList* bg = ImGui::GetBackgroundDrawList();
-    if (theme().hudBlur)
-        if (void* tex = postfx::blurTexture()) bg->AddImage(ImTextureRef((ImTextureID)(uintptr_t)tex), ImVec2(0, 0), ds, ImVec2(0, 0), ImVec2(1, 1), IM_COL32(255, 255, 255, (int)(255 * v)));
-    bg->AddRectFilled(ImVec2(0, 0), ds, ImGui::GetColorU32(ink(0.62f * v)));
+    const bool frosted = hudkit::frostBackdrop(bg, ImVec2(0, 0), ds, v);
+    bg->AddRectFilled(ImVec2(0, 0), ds, ImGui::GetColorU32(ink((frosted ? 0.62f : 0.76f) * v)));
     art::smoke(bg, ImVec2(0, 0), ds, 0.75f * v);
     const float grow = hudkit::ease((float)std::clamp((ImGui::GetTime() - g_openedAt) / 0.9, 0.0, 1.0)) * v;
     art::veins(bg, ImVec2(0, 0), ds, true, grow, 0.7f * v);
@@ -525,8 +550,9 @@ void drawMenu() {
     // Header: emblem + wordmark, version, mode, search.
     const float headerH = 74.f;
     dl->AddRectFilled(wp, ImVec2(wp.x + size.x, wp.y + headerH), ImGui::GetColorU32(ImVec4(0.067f, 0.047f, 0.055f, 0.96f)), 14.f, ImDrawFlags_RoundCornersTop);
-    dl->AddRectFilledMultiColor(ImVec2(wp.x, wp.y + headerH - 2), ImVec2(wp.x + size.x, wp.y + headerH), ImGui::GetColorU32(accent()), ImGui::GetColorU32(gold()),
-                                ImGui::GetColorU32(gold()), ImGui::GetColorU32(accent()));
+    const ImVec4 modeTint = modeColor(gate::mode());
+    dl->AddRectFilledMultiColor(ImVec2(wp.x, wp.y + headerH - 3), ImVec2(wp.x + size.x, wp.y + headerH), ImGui::GetColorU32(accent()), ImGui::GetColorU32(modeTint),
+                                ImGui::GetColorU32(modeTint), ImGui::GetColorU32(gold()));
     float hx = 20.f;
     if (art::ready(art::Image::Emblem)) {
         hudkit::glow(dl, ImVec2(wp.x + 24, wp.y + 16), ImVec2(wp.x + 62, wp.y + 54), 19.f, accent(), 0.8f, true);
@@ -544,13 +570,19 @@ void drawMenu() {
     ImGui::TextDisabled("v%s", PC_VERSION);
     const gate::Mode mode = gate::mode();
     const char* modeText = mode == gate::Mode::SinglePlayer ? "SINGLE-PLAYER" : mode == gate::Mode::Hosted ? "HOSTED - self-only" : "SERVER - safe features only";
-    ImGui::SetCursorPos(ImVec2(size.x - 300 - 24, 24));
-    ImGui::SetNextItemWidth(170);
+    const float searchW = std::min(240.f, size.x * 0.28f);
+    ImGui::SetCursorPos(ImVec2(size.x - searchW - 250.f, 22));
+    ImGui::SetNextItemWidth(searchW);
     if (open && ImGui::IsKeyPressed(ImGuiKey_F) && io.KeyCtrl) ImGui::SetKeyboardFocusHere();
-    if (ImGui::InputTextWithHint("##search", "Search (Ctrl+F)", g_search, sizeof(g_search))) g_expanded.clear();
+    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(12, 7));
+    ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, g_search[0] ? 1.f : 0.f);
+    if (g_search[0]) ImGui::PushStyleColor(ImGuiCol_Border, gold(0.8f));
+    if (ImGui::InputTextWithHint("##search", "Search features (Ctrl+F)", g_search, sizeof(g_search))) g_expanded.clear();
+    if (g_search[0]) ImGui::PopStyleColor();
+    ImGui::PopStyleVar(2);
     ImGui::SameLine(0, 14);
-    ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 2);
-    pill(modeText, modeColor(mode));
+    ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 3);
+    pill(modeText, modeColor(mode), ImGui::GetFontSize() * 0.92f);
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", gate::snapshot().reason.c_str());
 
     // Rail and the page.
@@ -566,6 +598,14 @@ void drawMenu() {
     const PageInfo* cur = nullptr;
     for (const auto& p : kPages) if (p.page == g_page && pageVisible(p)) cur = &p;
     if (!cur) { g_page = Page::Favourites; cur = &kPages[0]; }
+    if (gate::mode() != gate::Mode::SinglePlayer) {
+        ImGui::PushStyleColor(ImGuiCol_Text, modeColor(gate::mode()));
+        ImGui::TextWrapped("%s", gate::mode() == gate::Mode::Hosted
+            ? "HOSTED: overpowered features stay self-only. Solo-only cards are hidden while other players are here."
+            : "SERVER: only safe features. Overpowered pages are hidden, and the gate still decides what may run.");
+        ImGui::PopStyleColor();
+        ImGui::Spacing();
+    }
     if (g_search[0]) searchPage();
     else if (cur->features) featurePage(*cur);
     else switch (g_page) {

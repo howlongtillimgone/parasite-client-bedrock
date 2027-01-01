@@ -13,7 +13,9 @@ A HUD item is any feature that draws a panel on the screen. Most are in the [HUD
 
 - Switch items on and off like any feature: in the launcher, the in-game menu, the Quick Wheel, or with the editor's **Add item** button.
 - Each item has a default spot. Items you haven't moved yourself stack downwards so they never overlap; one that would run off the bottom of the screen starts a new column to its right.
+- Unplaced items also stay out of the vanilla hotbar, hearts, hunger and XP band at the bottom centre, so they don't sit on top of the game's own HUD.
 - Items you have moved stay exactly where you put them. Positions are saved as a share of the screen, so they follow you to other resolutions.
+- While you play, idle readouts stay off the screen: Combo at 0, Reach or Hit Ping with no recent hit, Armour with nothing equipped, item counters at 0 (unless you turn **Hide when you have none** off), and Toggle Sprint's *[Sprint ready]*. Open the HUD editor to place those items; they show there even when idle.
 
 ### The mode badge
 
@@ -28,7 +30,7 @@ Its settings are **Show client name** and **Show why (small text)**, which adds 
 
 Toasts are short notices at the bottom right: a feature switching on or off, the mode changing, a profile applied, a screenshot saved, a feature paused by a server's rules.
 
-- They slide in, stack upwards (up to five) and stay for four seconds. A thin line along the bottom shows the time left.
+- They slide in, stack upwards (up to five) and stay for four seconds. A thin line along the bottom shows the time left. They sit above the hotbar, not on it.
 - In the ParasiteGames style each has a small symbol: a tick for *on*, a dash for *off*, a dot for a mode change, a star for a profile, an exclamation mark for warnings (such as *paused* or *off: server mode*).
 - They arrive with a short flare in their colour. Mode changes, profiles and other notices chime; warnings make a lower sound.
 
@@ -38,7 +40,7 @@ The default style matches the ParasiteGames launcher: dark ink panels, red and g
 
 | Part | What it looks like |
 |---|---|
-| Panels | Dark panels with a soft shadow and a thin border. Behind them the game is frosted (DirectX 11). |
+| Panels | Dark panels with a soft shadow and a thin border. Behind them the game is frosted on DirectX 11. On DirectX 12 the panels use a denser ink wash and a faint top highlight instead of a GPU blur. |
 | Accent edge | A red-to-gold stripe down the left of each panel, with a faint light that runs down it. |
 | Glow | A slow, breathing red glow around panels. A gold flare when a value changes or an item switches on. |
 | Edge veins | Thin red veins that now and then grow from a panel's edge. |
@@ -72,7 +74,7 @@ You can change the look in two places, which stay in sync: the launcher's **Sett
 | **Corner rounding** | 0 to 14 px | 6 px | How round the panel corners are. |
 | **HUD size** (Size in the menu) | 0.75x to 1.6x | 1x | Scales all the client's text, including the in-game menu. |
 | **Sound effects** | Off to 100% | 60% | The volume of the [sound effects](#sound-effects). |
-| **Frosted blur** | On, off | On | Frosts the game behind panels, the menu and the wheel. DirectX 11 only. |
+| **Frosted blur** | On, off | On | Frosts the game behind panels, the menu and the wheel. DirectX 11 blurs the frame. DirectX 12 uses a denser ink wash so the overlay stays readable without a blur. |
 | **Animations** | On, off | On | Fades, slides and gliding numbers. Off: everything appears at once. |
 | **Glow and pulse** | On, off | On | The breathing glow, gold flares and edge veins (ParasiteGames style only). |
 | **Accent edge** | On, off | On | The red-to-gold stripe on panels (ParasiteGames style). |
@@ -94,7 +96,7 @@ Every HUD item also has its own style settings. You'll find them on the item's c
 
 ## The live HUD editor
 
-The editor lets you move, resize and restyle HUD items directly over the game. Open it from any of these:
+The editor lets you move, resize and restyle HUD items directly over the game. Idle items that hide while you play (combo at 0, empty armour, and so on) show in the editor so you can still place them. Open it from any of these:
 
 - the launcher: **Settings → HUD → Edit layout in game**, or **Tools → HUD layout → Edit in game** (both bring Minecraft to the front);
 - the in-game menu: **HUD look → Edit HUD in the game**;
@@ -147,7 +149,7 @@ The overlay has its own small set of sounds: soft clicks when you switch somethi
 
 ## The splash
 
-When the client loads, a short splash (about two and a half seconds) plays over the game: smoke and veins, the emblem with a breathing red glow, the letters of **PARASITE CLIENT** closing in, and a line with the keys: *Insert: menu - Left Alt: quick wheel - Right Shift: launcher*.
+When the client loads, a short splash (about two and a half seconds) plays over the game: smoke and veins, the emblem with a breathing red glow, the letters of **PARASITE CLIENT** closing in, a line with the keys (*Insert: menu · Left Alt: quick wheel · Right Shift: launcher*), and *Any key or click skips*.
 
 <figure markdown="span">
   ![The splash shown when the client loads](../assets/screenshots/splash.jpg){ width="900" }

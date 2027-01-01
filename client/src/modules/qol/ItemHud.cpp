@@ -49,7 +49,11 @@ public:
     void onHud() override {
         const auto s = sdk::stats::get();
         if (!s.items) return;
-        if (hudBegin(ImVec2(0.86f, 0.62f))) {
+        bool anyEquipped = false;
+        for (const auto& a : s.armour) if (!a.empty()) anyEquipped = true;
+        if (*m_hands && (!s.mainHand.empty() || !s.offHand.empty())) anyEquipped = true;
+        if (!anyEquipped && hud::hideIdle()) return;
+        if (hudBegin(ImVec2(0.86f, 0.54f))) {
             bool any = false;
             auto row = [&](const ItemInfo& i) {
                 if (i.empty()) return;
@@ -88,7 +92,7 @@ public:
     ItemCounter(const char* id, const char* name, const char* desc, const char* label, std::vector<const char*> items, ImVec2 pos)
         : ItemsModule(id, name, desc, Category::Hud, gate::Scope::QoL), m_label(label), m_items(std::move(items)), m_pos(pos) {
         addHudStyle();
-        m_hideZero = &addBool("hidezero", "Hide when you have none", false);
+        m_hideZero = &addBool("hidezero", "Hide when you have none", true);
     }
     void onHud() override {
         const auto s = sdk::stats::get();
@@ -113,7 +117,7 @@ public:
     void onHud() override {
         const auto s = sdk::stats::get();
         if (!s.items || s.mainHand.empty()) return;
-        if (hudBegin(ImVec2(0.50f, 0.80f))) labelValue(s.mainHand.shortName().c_str(), std::to_string(s.countOf(s.mainHand.name.c_str())), ui::accent());
+        if (hudBegin(ImVec2(0.78f, 0.70f))) labelValue(s.mainHand.shortName().c_str(), std::to_string(s.countOf(s.mainHand.name.c_str())), ui::accent());
         hudEnd();
     }
 };

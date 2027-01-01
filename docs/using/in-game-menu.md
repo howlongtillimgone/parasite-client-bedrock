@@ -14,15 +14,15 @@ Press ++insert++ in the game for the full menu, drawn over the game in the Paras
 | Open it | ++insert++, whenever the Minecraft window is in front (even on the title screen). If the launcher isn't running, ++right-shift++ opens it too. |
 | Close it | ++insert++, ++esc++ or ++right-shift++. |
 
-When it opens, the game dims and frosts behind drifting smoke, veins creep in from both sides, and the panel scales in with a whoosh. The frosting needs DirectX 11; on DirectX 12 the game is only dimmed.
+When it opens, the game dims and frosts behind drifting smoke, veins creep in from both sides, and the panel scales in with a whoosh. DirectX 11 blurs the frame behind the menu. On DirectX 12 the game is dimmed with a denser ink wash instead of a GPU blur.
 
 ## Layout
 
 | Part | What's there |
 |---|---|
-| Header | Your emblem, **PARASITE CLIENT** and the client's version; the search box; the mode pill (*SINGLE-PLAYER*, *HOSTED - self-only* or *SERVER - safe features only*). Hover the pill for the gate's reason. |
-| Rail (left) | The pages, listed below. |
-| Page (right) | The page you picked, or your search results. |
+| Header | Your emblem, **PARASITE CLIENT** and the client's version; a wider search box; the mode pill (*SINGLE-PLAYER*, *HOSTED - self-only* or *SERVER - safe features only*). Hover the pill for the gate's reason. The stripe under the header takes the mode colour. |
+| Rail (left) | The pages, listed below, each with how many features it holds. |
+| Page (right) | The page you picked, or your search results. In HOSTED or SERVER mode a line at the top says what the gate allows. |
 | Footer | A reminder of the keys, the Minecraft version and the renderer (Direct3D 11 or 12). |
 
 ### The rail
@@ -49,17 +49,17 @@ Each feature is a card, two to a row.
 |---|---|
 | Star | Click to make the feature a favourite (gold, filled) or not. Favourites fill the Quick Wheel and the Favourites page. |
 | Name | Click the name (or the description) to open the feature's settings. The card then takes the full width. Click again to close it. |
-| Tag | **SELF** (your worlds), **SOLO ONLY** (alone only), **SERVER RULES**, or **SERVER RULES - PAUSED** when a server's rules stop it right now. |
+| Tag | **SELF** (your worlds), **SOLO ONLY** (alone only), **SERVER RULES**, or **PAUSED** in amber when a server's rules stop it right now. A paused card also has an amber edge. |
 | **Bind** | The feature's key. Click it, then press a key. |
 | Switch | Turns the feature on or off. Always-on features show *always* (or *key* for one-press features like Screenshot) instead. |
 | Description | What the feature does, or *Unavailable: ...* with the reason when the game data it needs wasn't found. |
-| *N setting(s) - click the name* | Shown while the settings are closed. |
+| *N settings · click the name to open* | Shown while the settings are closed. |
 
 Switched-on cards have a red edge and a red-to-gold stripe on the left. Cards glow when you point at them.
 
 ### Settings
 
-Open a card to see its settings: checkboxes, sliders, colour swatches (click one for a colour picker), text boxes and drop-down lists. Point at a setting for its help text, where it has one. Changes save on their own about a second later.
+Open a card to see its settings: on/off switches, sliders, colour swatches (click one for a colour picker), text boxes and drop-down lists. Point at a setting for its help text, where it has one. Changes save on their own about a second later.
 
 HUD items have extra settings for how they look, grouped under **LOOK ON THE HUD**: size, background, label colour, accent edge and layout. See [Per-item style](hud.md#per-item-style).
 
@@ -75,7 +75,7 @@ Under the card, a gold line confirms the key for a few seconds, for example *now
 
 ## Search
 
-Type in the header's **Search (Ctrl+F)** box, or press ++ctrl+f++ to jump to it. The page shows every feature whose name or description contains your text, with a count. Overpowered features only show up where they're allowed. Clear the box, or click a page on the rail, to go back.
+Type in the header's **Search features (Ctrl+F)** box, or press ++ctrl+f++ to jump to it. The box lights gold while a search is active. The page shows every feature whose name or description contains your text, with a count. Overpowered features only show up where they're allowed. Clear the box, or click a page on the rail, to go back.
 
 ## Profiles
 
