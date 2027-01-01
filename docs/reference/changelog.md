@@ -3,6 +3,26 @@
 What changed in each version. Parasite Client follows the game: each release names the Minecraft version it was
 tested with.
 
+## Unreleased
+
+The mode gate is unchanged. Overpowered features still never run on a server, a Realm or someone else's world.
+
+### New: anywhere, servers included
+- **Frame Time, FPS Graph, Ping Graph, Uptime.** Frame time in milliseconds, small graphs of FPS and ping, and how long the client has been loaded.
+- **Dimension, Player Count, Inventory Fill, Hotbar, Fall Distance, Velocity, Status, Item Finder, Block Face.** Extra HUD items from data the client already reads.
+- **Chunk.** The chunk you're in. Shown in your own worlds only, like Coordinates.
+- **Cycle Perspective, Lock Perspective.** Step through camera views, or keep one view.
+- **Auto Walk, Toggle Jump.** Walk forward or keep jumping, as if holding the key.
+- **Chat Mentions, Chat Mute.** A toast when chat mentions your name, and a HUD of recent chat with chosen words left out.
+- **AFK Reminder, Notes, Panic.** An idle reminder, a note on the HUD, and a key that switches off every overpowered feature.
+
+### New: your own worlds only
+- **Bunny Hop, Parkour, Fast Fall, Fast Swim, Home, VClip.** Extra movement for your own worlds.
+- **Mob Radar, Mob Nametags, Block Search.** See nearby mobs and named blocks. Players are not shown.
+- **Player Radar.** Other players on a radar. Alone only.
+- **Vein Miner, Tower, Auto Potion, Tunneller.** Extra building and survival tools.
+- **Trigger Bot.** Hits a hostile mob when your crosshair is on it. Alone only, never players.
+
 ## 0.3.0: Minecraft 1.26.71 and eight new features
 
 *Tested with Minecraft: Bedrock Edition 1.26.71.1 (Windows, GDK).*

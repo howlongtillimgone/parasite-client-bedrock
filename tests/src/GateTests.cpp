@@ -247,6 +247,42 @@ static void testFeatureLogic() {
             }
             CHECK(held);
         }
+
+    // Chunk, dimension, faces, chat words, inventory helpers, radar, movement decisions.
+    const auto c0 = chunkOf(0.5f, 0.5f); CHECK(c0.cx == 0 && c0.cz == 0 && c0.lx == 0 && c0.lz == 0);
+    const auto c1 = chunkOf(16.f, -0.1f); CHECK(c1.cx == 1 && c1.cz == -1 && c1.lx == 0 && c1.lz == 15);
+    const auto c2 = chunkOf(-1.f, -16.f); CHECK(c2.cx == -1 && c2.cz == -1 && c2.lx == 15 && c2.lz == 0);
+    CHECK(std::string(dimensionName(0)) == "Overworld" && std::string(dimensionName(1)) == "Nether" && std::string(dimensionName(2)) == "The End");
+    CHECK(std::string(faceName(1)) == "Top" && std::string(faceName(9)) == "?");
+    CHECK(containsFold("Diamond_Ore", "diamond"));
+    CHECK(!containsFold("stone", "dirt"));
+    const auto words = splitWords(" Notch, dinnerbone | ");
+    CHECK(words.size() == 2 && words[0] == "notch" && words[1] == "dinnerbone");
+    CHECK(anyWordIn("Hello Notch!", words) && !anyWordIn("Hello Steve", words));
+    CHECK(mentioned("hey Parasite look", "Parasite") && !mentioned("hello", "Parasite") && !mentioned("x", "A"));
+    struct FindSlot { std::string name; int count = 0; bool empty() const { return count <= 0 || name.empty(); } };
+    FindSlot slots[36]{};
+    slots[0] = { "minecraft:stone", 32 };
+    slots[9] = { "minecraft:diamond_ore", 4 };
+    CHECK(filledSlots(slots) == 2);
+    CHECK(countMatching(slots, 36, "diamond") == 4 && countMatching(slots, 36, "stone") == 32 && countMatching(slots, 36, "") == 0);
+    SampleRing ring;
+    ring.push(10); ring.push(30); ring.push(20);
+    CHECK(ring.n == 3 && ring.at(0) == 10 && ring.at(2) == 20 && ring.peak() == 30);
+    CHECK(nextPerspective(-1) == 1 && nextPerspective(0) == 1 && nextPerspective(2) == 0);
+    CHECK(shouldBunnyHop(true, true, false) && !shouldBunnyHop(true, true, true) && !shouldBunnyHop(false, true, false));
+    CHECK(fastFall(-0.1f, 0.8f) == -0.8f && fastFall(-1.2f, 0.8f) == -1.2f);
+    CHECK(finitePos(0, 64, 0) && !finitePos(0, 900, 0) && !finitePos(0, NAN, 0));
+    CHECK(triggerInRange(3.f, 4.f) && !triggerInRange(5.f, 4.f) && !triggerInRange(-1.f, 4.f));
+    float rx = 0, ry = 0;
+    radarDot(0, 10, 0, 20, rx, ry); CHECK(std::abs(rx) < 1e-4f && ry < 0);          // south, looking south: ahead is up
+    radarDot(10, 0, 0, 20, rx, ry); CHECK(rx < 0);                                  // east while looking south is left
+    CHECK(oreBlock("minecraft:diamond_ore") && oreBlock("minecraft:ancient_debris") && !oreBlock("minecraft:stone"));
+    CHECK(sameVein("minecraft:iron_ore", "minecraft:iron_ore") && !sameVein("minecraft:iron_ore", "minecraft:gold_ore"));
+    CHECK(facing4(0) == 0 && facing4(90) == 1 && facing4(180) == 2 && facing4(-90) == 3);
+    int dx = 0, dz = 0; facingStep(0, dx, dz); CHECK(dx == 0 && dz == 1);
+    facingStep(2, dx, dz); CHECK(dx == 0 && dz == -1);
+    CHECK(drinkablePotion("minecraft:potion") && drinkablePotion("minecraft:healing_potion") && !drinkablePotion("minecraft:bread"));
 }
 
 static void testInputLogic() {

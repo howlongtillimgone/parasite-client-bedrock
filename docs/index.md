@@ -13,7 +13,7 @@ hide:
 [:material-download: Download](https://github.com/howlongtillimgone/parasite-client-bedrock/releases/latest/download/ParasiteClient-Setup.exe){ .md-button .md-button--primary }
 [Get started](getting-started/install.md){ .md-button }
 [:fontawesome-brands-discord: Join the Discord](https://discord.gg/7FPT94V4gB){ .md-button }
-[Browse all 129 features](using/features.md){ .md-button }
+[Browse all 167 features](using/features.md){ .md-button }
 [Source on GitHub](https://github.com/howlongtillimgone/parasite-client-bedrock){ .md-button }
 
 </div>
@@ -55,7 +55,7 @@ quality-of-life features. You can't switch that off, by design.
 
     [:octicons-arrow-right-24: Keys and controls](getting-started/keys.md)
 
--   :material-puzzle:{ .lg } **129 features**
+-   :material-puzzle:{ .lg } **167 features**
 
     ---
 

@@ -18,6 +18,7 @@ std::vector<std::unique_ptr<Module>> createAll() {
     features::addSocial(v);          // tab list, notifier, hit ping, opponent reach + chat timestamps, clear chat
     features::addHudExtra(v);        // Active Features, Key Binds
     features::addEverydayHud(v);     // Session Stats, Low Item Warning
+    features::addMoreHud(v);
     // Visuals (QoL, and server-rules features)
     features::addCamera(v);
     v.push_back(features::makeCrosshair());
@@ -27,6 +28,7 @@ std::vector<std::unique_ptr<Module>> createAll() {
     features::addVisuals(v);
     features::addScreenFx(v);
     features::addWorldVisuals(v);    // outline, hurt colour, view model, swing, item physics, particles, render options
+    features::addMoreEveryday(v);    // perspective, auto walk, chat extras, notes, panic
     // Input (QoL)
     features::addInputTweaks(v);
     features::addVanillaUi(v);       // movable vanilla HUD, clear scoreboard, inventory hotkeys / lock
@@ -46,6 +48,7 @@ std::vector<std::unique_ptr<Module>> createAll() {
     v.push_back(features::makeAirJump());
     features::addMovementExtra(v);
     features::addSafeWalk(v);
+    features::addMoreMovement(v);
     // Vision (OP)
     v.push_back(features::makeEsp());
     v.push_back(features::makeTracers());
@@ -53,6 +56,7 @@ std::vector<std::unique_ptr<Module>> createAll() {
     v.push_back(features::makeXRay());
     features::addPathTrail(v);
     v.push_back(features::makeFullbright());
+    features::addMoreVision(v);
     // World (OP)
     v.push_back(features::makeInstantBreak());
     v.push_back(features::makeNuker());
@@ -62,6 +66,7 @@ std::vector<std::unique_ptr<Module>> createAll() {
     v.push_back(features::makeKillAura());
     // Building, survival and freecam (OP): scaffold, fast place, auto tool / eat / armour, no knockback, auto totem, freecam
     features::addBuildCombat(v);
+    features::addMoreWorld(v);
     return v;
 }
 

@@ -59,6 +59,11 @@ namespace pc::features {
     void addSafeWalk(std::vector<std::unique_ptr<Module>>& v);
     void addPathTrail(std::vector<std::unique_ptr<Module>>& v);
     void addExploreWorld(std::vector<std::unique_ptr<Module>>& v);  // Portal Calculator, Hotbar Refill
+    void addMoreHud(std::vector<std::unique_ptr<Module>>& v);
+    void addMoreEveryday(std::vector<std::unique_ptr<Module>>& v);
+    void addMoreMovement(std::vector<std::unique_ptr<Module>>& v);
+    void addMoreVision(std::vector<std::unique_ptr<Module>>& v);
+    void addMoreWorld(std::vector<std::unique_ptr<Module>>& v);
     struct SafeWalkScan { uint64_t scans; uint32_t edges; float feet; };
     SafeWalkScan safeWalkScan();                                    // Safe Walk's last look at the ground (self-test)
     bool scaffoldPlaceable(const std::string& itemName);   // Scaffold would place this held item (self-test)
