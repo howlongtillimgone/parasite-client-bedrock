@@ -17,6 +17,70 @@ namespace {
 struct FlowRect { ImVec2 a, b; };
 std::vector<FlowRect> g_flow;
 int g_flowFrame = -1;
+
+// Stronger default HUD zones. Items the player has moved keep their saved spot.
+ImVec2 defaultHudFrac(const std::string& id, ImVec2 fallback) {
+    static const std::unordered_map<std::string, ImVec2> k{
+        { "hud.badge", { 0.012f, 0.012f } },
+        { "hud.fps", { 0.012f, 0.078f } },
+        { "hud.frametime", { 0.012f, 0.118f } },
+        { "hud.fpsgraph", { 0.012f, 0.150f } },
+        { "hud.cps", { 0.012f, 0.198f } },
+        { "hud.clock", { 0.012f, 0.238f } },
+        { "hud.ping", { 0.012f, 0.278f } },
+        { "hud.pinggraph", { 0.012f, 0.318f } },
+        { "hud.coords", { 0.012f, 0.358f } },
+        { "hud.chunk", { 0.012f, 0.402f } },
+        { "hud.speed", { 0.012f, 0.442f } },
+        { "hud.velocity", { 0.012f, 0.478f } },
+        { "hud.health", { 0.012f, 0.518f } },
+        { "hud.hunger", { 0.012f, 0.558f } },
+        { "hud.xp", { 0.012f, 0.598f } },
+        { "hud.combo", { 0.118f, 0.078f } },
+        { "hud.reach", { 0.118f, 0.118f } },
+        { "hud.hitping", { 0.118f, 0.158f } },
+        { "hud.oppreach", { 0.118f, 0.198f } },
+        { "hud.direction", { 0.36f, 0.012f } },
+        { "hud.lookingat", { 0.40f, 0.058f } },
+        { "hud.blockface", { 0.42f, 0.092f } },
+        { "hud.dimension", { 0.42f, 0.124f } },
+        { "hud.breakprogress", { 0.40f, 0.158f } },
+        { "hud.session", { 0.58f, 0.012f } },
+        { "extras.notes", { 0.70f, 0.012f } },
+        { "hud.arraylist", { 0.86f, 0.012f } },
+        { "hud.keybinds", { 0.86f, 0.30f } },
+        { "vision.radar", { 0.86f, 0.42f } },
+        { "vision.playerradar", { 0.86f, 0.42f } },
+        { "hud.potions", { 0.86f, 0.42f } },
+        { "hud.armour", { 0.86f, 0.54f } },
+        { "hud.inventory", { 0.86f, 0.62f } },
+        { "hud.itemfinder", { 0.86f, 0.48f } },
+        { "hud.heldcount", { 0.78f, 0.70f } },
+        { "hud.arrows", { 0.78f, 0.62f } },
+        { "hud.totems", { 0.78f, 0.66f } },
+        { "hud.pots", { 0.78f, 0.70f } },
+        { "hud.keystrokes", { 0.012f, 0.70f } },
+        { "hud.mousestrokes", { 0.145f, 0.70f } },
+        { "hud.hotbar", { 0.32f, 0.72f } },
+        { "input.togglesprint", { 0.012f, 0.86f } },
+        { "input.togglesneak", { 0.012f, 0.83f } },
+        { "input.autowalk", { 0.012f, 0.88f } },
+        { "input.togglejump", { 0.012f, 0.85f } },
+        { "chat.mute", { 0.012f, 0.64f } },
+        { "hud.memory", { 0.118f, 0.238f } },
+        { "hud.players", { 0.118f, 0.278f } },
+        { "hud.entities", { 0.118f, 0.318f } },
+        { "hud.status", { 0.118f, 0.358f } },
+        { "hud.fall", { 0.118f, 0.398f } },
+        { "hud.stopwatch", { 0.118f, 0.438f } },
+        { "hud.uptime", { 0.118f, 0.478f } },
+        { "misc.server", { 0.118f, 0.518f } },
+        { "chat.deathlog", { 0.40f, 0.20f } },
+        { "world.portalcalc", { 0.36f, 0.20f } },
+    };
+    const auto it = k.find(id);
+    return it == k.end() ? fallback : it->second;
+}
 }
 
 const char* categoryName(Category c) {
@@ -195,7 +259,7 @@ bool Module::hudBegin(ImVec2 defaultFrac, bool background) {
         if (std::fabs(target - m_hudVis) < 0.01f) m_hudVis = target;
     }
     const float vis = ui::hudkit::ease(m_hudVis);
-    const ImVec2 frac = m_hudPos.x >= 0 ? m_hudPos : defaultFrac;
+    const ImVec2 frac = m_hudPos.x >= 0 ? m_hudPos : defaultHudFrac(m_id, defaultFrac);
     m_hudSlide = (1.f - vis) * 14.f * (frac.x < 0.5f ? -1.f : 1.f);
     ImVec2 pos(frac.x * ds.x, frac.y * ds.y);
     m_hudFlows = m_hudPos.x < 0;
@@ -235,7 +299,7 @@ bool Module::hudBegin(ImVec2 defaultFrac, bool background) {
     features::hud::layoutOverride() = m_styleLayout ? *m_styleLayout : 0;
     features::hud::itemFlare() = 0.f;
     const bool big = features::hud::bigNumbers();
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, background ? ImVec2(edge ? (big ? 11.f : 9.f) : (big ? 9.f : 7.f), big ? 5.f : 4.f) : ImVec2(0, 0));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, background ? ImVec2(edge ? (big ? 15.f : 12.f) : (big ? 12.f : 9.f), big ? 8.f : 6.f) : ImVec2(0, 0));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, imguiDrag ? 1.f : 0.f);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, th.hudRounding);
     ImGui::PushStyleVar(ImGuiStyleVar_Alpha, std::max(0.001f, ImGui::GetStyle().Alpha * vis));

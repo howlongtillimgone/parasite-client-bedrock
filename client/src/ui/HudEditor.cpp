@@ -314,15 +314,17 @@ void frame() {
     const ImVec2 ds = display();
     ImDrawList* bg = ImGui::GetBackgroundDrawList();
     ImDrawList* fg = ImGui::GetForegroundDrawList();
-    bg->AddRectFilled(ImVec2(0, 0), ds, ImGui::GetColorU32(ink(0.38f)));
+    const bool frosted = hudkit::frostBackdrop(bg, ImVec2(0, 0), ds, 1.f);
+    bg->AddRectFilled(ImVec2(0, 0), ds, ImGui::GetColorU32(ink(frosted ? 0.38f : 0.58f)));
+    art::smoke(bg, ImVec2(0, 0), ds, 0.35f);
     if (g_grid) {
         for (float x = 32.f; x < ds.x; x += 32.f) bg->AddLine(ImVec2(x, 0), ImVec2(x, ds.y), IM_COL32(255, 255, 255, 12));
         for (float y = 32.f; y < ds.y; y += 32.f) bg->AddLine(ImVec2(0, y), ImVec2(ds.x, y), IM_COL32(255, 255, 255, 12));
     }
     art::veins(bg, ImVec2(0, 0), ds, true, 0.55f, 0.45f);    // a dramatic frame
     art::veins(bg, ImVec2(0, 0), ds, false, 0.55f, 0.45f);
-    bg->AddLine(ImVec2(ds.x * 0.5f, 0), ImVec2(ds.x * 0.5f, ds.y), ImGui::GetColorU32(accent(0.12f)));
-    bg->AddLine(ImVec2(0, ds.y * 0.5f), ImVec2(ds.x, ds.y * 0.5f), ImGui::GetColorU32(accent(0.12f)));
+    bg->AddLine(ImVec2(ds.x * 0.5f, 0), ImVec2(ds.x * 0.5f, ds.y), ImGui::GetColorU32(accent(0.16f)));
+    bg->AddLine(ImVec2(0, ds.y * 0.5f), ImVec2(ds.x, ds.y * 0.5f), ImGui::GetColorU32(gold(0.12f)));
 
     std::vector<Item> all = items();
     const bool overTools = ImGui::IsWindowHovered(ImGuiHoveredFlags_AnyWindow) || ImGui::IsAnyItemActive();
@@ -399,6 +401,7 @@ void frame() {
         if (it.v) fg->AddRectFilled(it.r.a, it.r.b, ImGui::GetColorU32(gold(0.06f)), 4.f);
         if (sel) hudkit::glow(fg, it.r.a, it.r.b, 5.f, accent(), 0.9f, false);
         fg->AddRect(ImVec2(it.r.a.x - 2, it.r.a.y - 2), ImVec2(it.r.b.x + 2, it.r.b.y + 2), line, 5.f, 0, sel ? 2.2f : 1.f);
+        if (sel) hudkit::ticks(fg, ImVec2(it.r.a.x - 3, it.r.a.y - 3), ImVec2(it.r.b.x + 3, it.r.b.y + 3), 0.95f, gold());
         if (sel || hov) {
             const char* name = it.label();
             ImFont* f = fontSemibold();
@@ -406,7 +409,7 @@ void frame() {
             const ImVec2 ts = f->CalcTextSizeA(fs, FLT_MAX, 0.f, name);
             const ImVec2 la(it.r.a.x - 2, it.r.a.y - ts.y - 8.f);
             fg->AddRectFilled(la, ImVec2(la.x + ts.x + 10.f, la.y + ts.y + 4.f), ImGui::GetColorU32(sel ? accent(0.95f) : ink(0.9f)), 3.f);
-            fg->AddText(f, fs, ImVec2(la.x + 5.f, la.y + 2.f), IM_COL32(243, 237, 231, 255), name);
+            fg->AddText(fontDisplay(), fs, ImVec2(la.x + 5.f, la.y + 2.f), IM_COL32(243, 237, 231, 255), name);
         }
         if (sel && it.m) fg->AddRectFilled(ImVec2(it.r.b.x - 5, it.r.b.y - 5), ImVec2(it.r.b.x + 5, it.r.b.y + 5), ImGui::GetColorU32(gold()), 2.f);
     }

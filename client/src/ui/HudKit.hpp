@@ -18,6 +18,8 @@ float ease(float t);   // 0..1, eased out
 void panel(ImDrawList* dl, ImVec2 a, ImVec2 b, float vis, int accent = -1, float bgAlpha = -1.f, float flare = 0.f, uint32_t seed = 0);
 // A soft glow around a rectangle (breathing when breathe is true), in a colour.
 void glow(ImDrawList* dl, ImVec2 a, ImVec2 b, float rounding, ImVec4 colour, float strength, bool breathe);
+// Corner ticks on a plate: the ParasiteGames HUD language, used by panels, toasts and the editor.
+void ticks(ImDrawList* dl, ImVec2 a, ImVec2 b, float vis, ImVec4 colour);
 bool glowOn();   // the theme's "Glow and pulse" and the ParasiteGames style
 // One key cell (keystrokes, mouse buttons). glow 0..1 = how pressed it looks.
 void key(ImDrawList* dl, ImVec2 a, ImVec2 b, float glow, float rounding, ImVec4 idle, ImVec4 pressed, float vis = 1.f);

@@ -4,7 +4,7 @@ The HUD is everything the client draws over the game while you play: the mode ba
 
 <figure markdown="span">
   ![The client's HUD in a single-player world](../assets/screenshots/hud.jpg){ width="900" }
-  <figcaption>The HUD in the ParasiteGames style: the badge and big-number items on the left, Active Features and Key Binds on the right, toasts at the bottom right.</figcaption>
+  <figcaption>The HUD in the ParasiteGames style: the badge and vitals on the left, combat readouts beside them, compass and looking-at at the top, Active Features and armour on the right, keystrokes at the bottom left, toasts at the bottom right. Recapture this picture in the game after the overlay overhaul.</figcaption>
 </figure>
 
 ## HUD items
@@ -12,7 +12,7 @@ The HUD is everything the client draws over the game while you play: the mode ba
 A HUD item is any feature that draws a panel on the screen. Most are in the [HUD group](features.md#hud) of the catalogue (FPS, CPS, Keystrokes, Coordinates, Armour HUD and so on); a few features in other groups show one too, such as Toggle Sprint's *[Sprinting]*.
 
 - Switch items on and off like any feature: in the launcher, the in-game menu, the Quick Wheel, or with the editor's **Add item** button.
-- Each item has a default spot. Items you haven't moved yourself stack downwards so they never overlap; one that would run off the bottom of the screen starts a new column to its right.
+- Each item has a default spot in a zone: vitals and movement down the left, combat readouts just to their right, compass and looking-at at the top centre, lists and gear on the right, keystrokes and mouse strokes at the bottom left, counters near the lower right. Items you haven't moved yourself stack downwards so they never overlap; one that would run off the bottom of the screen starts a new column to its right.
 - Unplaced items also stay out of the vanilla hotbar, hearts, hunger and XP band at the bottom centre, so they don't sit on top of the game's own HUD.
 - Items you have moved stay exactly where you put them. Positions are saved as a share of the screen, so they follow you to other resolutions.
 - While you play, idle readouts stay off the screen: Combo at 0, Reach or Hit Ping with no recent hit, Armour with nothing equipped, item counters at 0 (unless you turn **Hide when you have none** off), and Toggle Sprint's *[Sprint ready]*. Open the HUD editor to place those items; they show there even when idle.
@@ -31,7 +31,7 @@ Its settings are **Show client name** and **Show why (small text)**, which adds 
 Toasts are short notices at the bottom right: a feature switching on or off, the mode changing, a profile applied, a screenshot saved, a feature paused by a server's rules.
 
 - They slide in, stack upwards (up to five) and stay for four seconds. A thin line along the bottom shows the time left. They sit above the hotbar, not on it.
-- In the ParasiteGames style each has a small symbol: a tick for *on*, a dash for *off*, a dot for a mode change, a star for a profile, an exclamation mark for warnings (such as *paused* or *off: server mode*).
+- In the ParasiteGames style each toast is a plated notice in Oswald, with gold corner ticks, a coloured rail, and a small symbol: a tick for *on*, a dash for *off*, a dot for a mode change, a star for a profile, an exclamation mark for warnings (such as *paused* or *off: server mode*).
 - They arrive with a short flare in their colour. Mode changes, profiles and other notices chime; warnings make a lower sound.
 
 ## The ParasiteGames look
@@ -40,8 +40,8 @@ The default style matches the ParasiteGames launcher: dark ink panels, red and g
 
 | Part | What it looks like |
 |---|---|
-| Panels | Dark panels with a soft shadow and a thin border. Behind them the game is frosted on DirectX 11. On DirectX 12 the panels use a denser ink wash and a faint top highlight instead of a GPU blur. |
-| Accent edge | A red-to-gold stripe down the left of each panel, with a faint light that runs down it. |
+| Panels | Dark ink plates with a soft shadow, a thin outer border, an inner hairline, a red-to-gold bar along the top, and gold corner ticks. Behind them the game is frosted on DirectX 11. On DirectX 12 the panels use a denser ink wash and a faint top highlight instead of a GPU blur. |
+| Accent edge | A thicker red-to-gold stripe down the left of each panel, with a faint light that runs down it. |
 | Glow | A slow, breathing red glow around panels. A gold flare when a value changes or an item switches on. |
 | Edge veins | Thin red veins that now and then grow from a panel's edge. |
 | Text | Oswald for labels and numbers, with a text shadow. |
@@ -62,7 +62,7 @@ You can change the look in two places, which stay in sync: the launcher's **Sett
 
 <figure markdown="span">
   ![The HUD look page in the in-game menu](../assets/screenshots/menu-hud-look.jpg){ width="900" }
-  <figcaption>The in-game HUD look page.</figcaption>
+  <figcaption>The in-game HUD look page: a live preview and the editor buttons on the left, grouped controls on the right. Recapture this picture in the game after the overlay overhaul.</figcaption>
 </figure>
 
 | Option | Choices | Default | What it does |
@@ -84,7 +84,7 @@ You can change the look in two places, which stay in sync: the launcher's **Sett
 
 ### Per-item style
 
-Every HUD item also has its own style settings. You'll find them on the item's card (in the launcher's settings, and in the in-game menu under **LOOK ON THE HUD**) and in the HUD editor's style panel.
+Every HUD item also has its own style settings. You'll find them on the item's card in the launcher, in the in-game menu's inspector under **LOOK ON THE HUD**, and in the HUD editor's style panel.
 
 | Setting | Choices | What it does |
 |---|---|---|
@@ -102,7 +102,7 @@ The editor lets you move, resize and restyle HUD items directly over the game. I
 - the in-game menu: **HUD look → Edit HUD in the game**;
 - the [Quick Wheel](quick-wheel.md): click its middle.
 
-While it's open, the game dims behind a grid and faint centre lines, with veins at the sides, and the game doesn't get your mouse or keys (as with the [in-game menu](in-game-menu.md#how-the-menu-blocks-the-game)).
+While it's open, the game dims and frosts (DirectX 11) or takes a denser ink wash (DirectX 12), with smoke, a grid, faint centre lines and veins at the sides. The selected item gets a red glow and gold corner ticks, and its name sits on an Oswald plate. The game doesn't get your mouse or keys (as with the [in-game menu](in-game-menu.md#how-the-menu-blocks-the-game)).
 
 ### The top bar
 
@@ -122,7 +122,7 @@ While it's open, the game dims behind a grid and faint centre lines, with veins 
 | Move an item | Drag it. While you drag, it snaps to the screen edges, the centre lines and the edges of other items (lined up, or just apart). Glowing gold guide lines show what it snapped to, and you hear a click. |
 | Move without snapping | Hold ++alt++ while you drag, or untick **Snap**. |
 | Resize an item | Click it to select it, then drag the gold square at its bottom-right corner. This changes the item's **Size**. |
-| Style an item | Click it. A panel opens next to it with **Size**, **Background**, **Accent edge**, **Layout**, **Label colour** (and **Colour** for a custom one), **Reset position** and **Switch off**. Other settings are on the item's card. |
+| Style an item | Click it. A panel opens next to it with **Size**, **Background**, **Accent edge**, **Layout**, **Label colour** (and **Colour** for a custom one), **Reset position** and **Switch off**. Other settings are in the launcher card or the in-game inspector. |
 | Undo | ++ctrl+z++ or **Undo**. It covers moves, corner resizes and position resets since you opened the editor. |
 | Finish | ++esc++ (closes *Add item* first if it's open), ++right-shift++ or **Done**. Your layout is saved. |
 
@@ -149,11 +149,11 @@ The overlay has its own small set of sounds: soft clicks when you switch somethi
 
 ## The splash
 
-When the client loads, a short splash (about two and a half seconds) plays over the game: smoke and veins, the emblem with a breathing red glow, the letters of **PARASITE CLIENT** closing in, a line with the keys (*Insert: menu · Left Alt: quick wheel · Right Shift: launcher*), and *Any key or click skips*.
+When the client loads, a short splash (about two and a half seconds) plays over the game: smoke and veins, the emblem on an ink plate with a breathing red glow, the letters of **PARASITE CLIENT** closing in, a plated line with the keys (*Insert: menu · Left Alt: quick wheel · Right Shift: launcher*) in Oswald, and *Any key or click skips*.
 
 <figure markdown="span">
   ![The splash shown when the client loads](../assets/screenshots/splash.jpg){ width="900" }
-  <figcaption>The splash. Any key or click skips it.</figcaption>
+  <figcaption>The splash. Any key or click skips it. Recapture this picture in the game after the overlay overhaul.</figcaption>
 </figure>
 
 - Any key or click skips it. It never blocks the game.

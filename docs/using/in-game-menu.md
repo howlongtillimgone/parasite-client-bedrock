@@ -3,8 +3,8 @@
 Press ++insert++ in the game for the full menu, drawn over the game in the ParasiteGames look. It changes the same settings as the [launcher](launcher.md), so the two always agree, and it works without the launcher running.
 
 <figure markdown="span">
-  ![The in-game menu on the HUD page, with the Keystrokes card open](../assets/screenshots/menu-features.jpg){ width="900" }
-  <figcaption>The in-game menu: the rail on the left, feature cards on the right, search and the mode at the top.</figcaption>
+  ![The in-game menu on the HUD page](../assets/screenshots/menu-features.jpg){ width="900" }
+  <figcaption>The in-game menu: grouped navigation on the left, a feature list in the middle, and the selected feature's inspector on the right. Recapture this picture in the game after the overlay overhaul.</figcaption>
 </figure>
 
 ## Opening and closing
@@ -18,68 +18,69 @@ When it opens, the game dims and frosts behind drifting smoke, veins creep in fr
 
 ## Layout
 
+The menu has a header, grouped navigation, a working page, and a footer.
+
 | Part | What's there |
 |---|---|
-| Header | Your emblem, **PARASITE CLIENT** and the client's version; a wider search box; the mode pill (*SINGLE-PLAYER*, *HOSTED - self-only* or *SERVER - safe features only*). Hover the pill for the gate's reason. The stripe under the header takes the mode colour. |
-| Rail (left) | The pages, listed below, each with how many features it holds. |
-| Page (right) | The page you picked, or your search results. In HOSTED or SERVER mode a line at the top says what the gate allows. |
+| Header | The emblem, **PARASITE** in red and **CLIENT** beside it, the client's version; a search box; the mode pill (*SINGLE-PLAYER*, *HOSTED - self-only* or *SERVER - safe features only*). Hover the pill for the gate's reason. A red-to-mode-colour stripe runs under the header. |
+| Navigation (left) | Pages grouped as **PLAY**, **OVERLAY**, **CONTROLS**, **CLIENT** and **YOUR WORLDS**, each feature page with how many features it holds. |
+| Page | The page you picked, or your search results. Feature pages put a compact list on the left and an inspector on the right. In HOSTED or SERVER mode a line at the top says what the gate allows. |
 | Footer | A reminder of the keys, the Minecraft version and the renderer (Direct3D 11 or 12). |
 
-### The rail
+### Navigation
 
-| Page | What's on it |
+| Group | Pages |
 |---|---|
-| **Favourites** | The features you've starred. They're on the [Quick Wheel](quick-wheel.md) too. |
-| **HUD**, **Visuals**, **Input**, **Chat**, **Extras** | The quality-of-life feature groups, plus the server-rules features in them. |
-| **Your worlds**: **Movement**, **Vision**, **World**, **Combat** | The overpowered features. These pages only appear in SINGLE-PLAYER and HOSTED mode. In HOSTED mode, the solo-only cards are hidden and the page says how many. |
-| **Profiles** | Apply, save and delete profiles. |
-| **HUD look** | The look of the HUD, toasts, wheel and menu, plus the HUD editor. |
-| **Settings** | Accent colour, folders and **Unload client**. |
-| **Diagnostics** | The mode gate's checks, game data, client details and the log. |
+| **PLAY** | **Favourites**: the features you've starred. They're on the [Quick Wheel](quick-wheel.md) too. |
+| **OVERLAY** | **HUD**, **Visuals**. |
+| **CONTROLS** | **Input**, **Chat**. |
+| **CLIENT** | **Extras**, **Profiles**, **HUD look**, **Settings**, **Diagnostics**. |
+| **YOUR WORLDS** | **Movement**, **Vision**, **World**, **Combat**. These pages only appear in SINGLE-PLAYER and HOSTED mode. In HOSTED mode, the solo-only rows are hidden and the page says how many. |
 
-In SERVER mode, a line under the rail says *Server mode: only safe features.*
+In SERVER mode, a line under the navigation says *Server mode: only safe features.*
 
 The [feature catalogue](features.md) lists what's in each group: [HUD](features.md#hud), [Visuals](features.md#visuals), [Input](features.md#input), [Chat](features.md#chat), [Extras](features.md#extras), [Movement](features.md#movement), [Vision](features.md#vision), [World](features.md#world) and [Combat](features.md#combat).
 
-## Feature cards
+## Feature list and inspector
 
-Each feature is a card, two to a row.
+Each feature is a compact row. Click a row to select it. The inspector on the right then shows that feature's name, description, star, key, switch and settings.
+
+Above the list, **All**, **On** and **Off** filter the rows. The page also says how many features it holds, how many are on, and how many are paused by server rules.
 
 | Part | What it does |
 |---|---|
-| Star | Click to make the feature a favourite (gold, filled) or not. Favourites fill the Quick Wheel and the Favourites page. |
-| Name | Click the name (or the description) to open the feature's settings. The card then takes the full width. Click again to close it. |
-| Tag | **SELF** (your worlds), **SOLO ONLY** (alone only), **SERVER RULES**, or **PAUSED** in amber when a server's rules stop it right now. A paused card also has an amber edge. |
-| **Bind** | The feature's key. Click it, then press a key. |
-| Switch | Turns the feature on or off. Always-on features show *always* (or *key* for one-press features like Screenshot) instead. |
-| Description | What the feature does, or *Unavailable: ...* with the reason when the game data it needs wasn't found. |
-| *N settings · click the name to open* | Shown while the settings are closed. |
+| Star | On the row and in the inspector. Click to make the feature a favourite (gold, filled) or not. Favourites fill the Quick Wheel and the Favourites page. |
+| Name | Click the row to select the feature. The selected row takes a red wash, a red-to-gold rail and gold corner ticks. |
+| Tag | **SELF** (your worlds), **SOLO ONLY** (alone only), **SERVER RULES**, or **PAUSED** in amber when a server's rules stop it right now. A paused row also has an amber wash. |
+| Key | The feature's key, shown on the row when it has one. Bind it from the inspector. |
+| Switch | Turns the feature on or off from the row or the inspector. Always-on features show *always* (or *key* for one-press features like Screenshot) instead. |
+| Description | On the row, a short line of what the feature does, or *Unavailable: ...* with the reason when the game data it needs wasn't found. The inspector shows the full text. |
 
-Switched-on cards have a red edge and a red-to-gold stripe on the left. Cards glow when you point at them.
+Switched-on rows have a faint red wash.
 
 ### Settings
 
-Open a card to see its settings: on/off switches, sliders, colour swatches (click one for a colour picker), text boxes and drop-down lists. Point at a setting for its help text, where it has one. Changes save on their own about a second later.
+The inspector lists the selected feature's settings: on/off switches, sliders, colour swatches (click one for a colour picker), text boxes and drop-down lists. Point at a setting for its help text, where it has one. Changes save on their own about a second later.
 
 HUD items have extra settings for how they look, grouped under **LOOK ON THE HUD**: size, background, label colour, accent edge and layout. See [Per-item style](hud.md#per-item-style).
 
 ### Binding keys and clash warnings
 
-1. Click **Bind** (or the current key). It turns gold and says *Press a key...*.
+1. Select the feature, then click **Bind** (or the current key) in the inspector. It turns gold and says *Press a key...*.
 2. Press the key you want. Mouse buttons other than the left one work too.
 3. ++esc++ clears the key instead.
 
-Under the card, a gold line confirms the key for a few seconds, for example *now on H*. If something else already uses that key, it adds who, for example *now on G - also used by Snap Look*. It names up to three: other features, and the game's own controls from your Minecraft settings (shown as *the game's '...'* with the game's name for the control). The key is still set; change one of them if the clash matters to you.
+Under the bind button, a gold line confirms the key for a few seconds, for example *now on H*. If something else already uses that key, it adds who, for example *now on G - also used by Snap Look*. It names up to three: other features, and the game's own controls from your Minecraft settings (shown as *the game's '...'* with the game's name for the control). The key is still set; change one of them if the clash matters to you.
 
-++insert++ and ++right-shift++ can't be bound: the card says *Insert opens this menu - pick another key* or *Right Shift brings up the launcher - pick another key*. See [Keys you can't bind](../getting-started/keys.md#keys-you-cant-bind).
+++insert++ and ++right-shift++ can't be bound: the inspector says *Insert opens this menu - pick another key* or *Right Shift brings up the launcher - pick another key*. See [Keys you can't bind](../getting-started/keys.md#keys-you-cant-bind).
 
 ## Search
 
-Type in the header's **Search features (Ctrl+F)** box, or press ++ctrl+f++ to jump to it. The box lights gold while a search is active. The page shows every feature whose name or description contains your text, with a count. Overpowered features only show up where they're allowed. Clear the box, or click a page on the rail, to go back.
+Type in the header's **Search features (Ctrl+F)** box, or press ++ctrl+f++ to jump to it. The box lights gold while a search is active. The page shows every feature whose name or description contains your text, with a count, in the same list-and-inspector layout. Overpowered features only show up where they're allowed. Clear the box, or click a page on the left, to go back.
 
 ## Profiles
 
-A list of your saved [profiles](profiles.md), each with **Apply** and **Delete**. These are the same files as the launcher's profiles.
+Tiles of your saved [profiles](profiles.md), each with **Apply** and **Delete**. These are the same files as the launcher's profiles.
 
 - **Apply** sets the profile's features, settings, keys and HUD positions, and shows a toast. It says how many things changed. Overpowered features only switch on where the mode allows them.
 - **Delete** removes the profile straight away. There's no undo.
@@ -89,11 +90,14 @@ A list of your saved [profiles](profiles.md), each with **Apply** and **Delete**
 
 <figure markdown="span">
   ![The HUD look page in the in-game menu](../assets/screenshots/menu-hud-look.jpg){ width="900" }
-  <figcaption>HUD look: the style for every HUD item, toast, the wheel and this menu.</figcaption>
+  <figcaption>HUD look: a live preview on the left, style and motion controls on the right. Recapture this picture in the game after the overlay overhaul.</figcaption>
 </figure>
+
+The page is split: a live preview plate and the editor buttons on the left, grouped controls on the right.
 
 | Control | What it does |
 |---|---|
+| Preview | A live plate in the current style, with sample FPS, ping and key cells. |
 | **Style** | ParasiteGames, Minimal or Classic. |
 | **Number style** | Big numbers or Inline. |
 | **Panel opacity** | How solid HUD panels are, 0 to 1. |
@@ -109,10 +113,12 @@ A list of your saved [profiles](profiles.md), each with **Apply** and **Delete**
 
 ## Settings
 
+Settings sit on four plates: accent, keys, files, and unload.
+
 | Control | What it does |
 |---|---|
 | **Accent colour** | The red used for highlights, edges and glows. Click the swatch to pick another colour. |
-| **KEYS** | A reminder: Insert opens this menu, Right Shift brings up the launcher, Left Alt (hold) opens the Quick Wheel. Change the wheel's key on the Quick Wheel card (Input). |
+| **KEYS** | A reminder: Insert opens this menu, Right Shift brings up the launcher, Left Alt (hold) opens the Quick Wheel. Change the wheel's key on the Quick Wheel feature (Input). |
 | **Open data folder**, **Open screenshots**, **Open logs** | Open those folders in File Explorer. See [Files and settings](../reference/files.md). |
 | **Unload client** | Removes the client from the game. It asks *Unload now?* first: click **Yes, unload** or **Cancel**. Use the launcher to load it again. |
 
@@ -121,7 +127,7 @@ A list of your saved [profiles](profiles.md), each with **Apply** and **Delete**
 
 ## Diagnostics
 
-For checking what the client sees. It has four parts:
+For checking what the client sees. Each part sits on its own ink plate:
 
 | Part | What it shows |
 |---|---|

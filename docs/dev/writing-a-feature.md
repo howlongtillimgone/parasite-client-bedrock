@@ -11,7 +11,7 @@ A feature is one object, created once at start-up by the registry and owned by t
 - handles its key bind (toggle, hold or one-press);
 - calls its callbacks on the render thread (`onFrame`, `onHud`) and the game's threads (`onPlayerTick`, `onHostServerTick`, `onPlayerTickInactive`).
 
-You don't write any UI for the launcher or the in-game menu: both build the feature's card, switch, key button, star and settings from the feature object itself.
+You don't write any UI for the launcher or the in-game menu: the launcher builds the feature's card, and the in-game menu builds its row and inspector, from the feature object itself.
 
 ## The Module API
 
@@ -26,8 +26,8 @@ Module(std::string id, std::string name, std::string description, Category categ
 | Argument | Rules |
 |---|---|
 | `id` | Lower-case `group.name`, for example `hud.fps` or `move.fly`. It's the key in `config.json`, profiles, pipe commands and the server-rules list, so don't rename it once released: saved settings would be lost. |
-| `name` | Shown on cards, toasts and the HUD editor. |
-| `description` | One or two plain sentences for the card and the generated catalogue. |
+| `name` | Shown on launcher cards, in-game rows, toasts and the HUD editor. |
+| `description` | One or two plain sentences for the launcher card, the in-game inspector and the generated catalogue. |
 | `category` | `Hud`, `View` (shown as "Visuals"), `Input`, `Chat`, `Extras` for safe features; `Movement`, `Vision`, `World`, `Combat` for overpowered ones. |
 | `scope` | Where it may run: `gate::Scope::QoL`, `OpSelf`, `OpSolo` or `Restricted`. See [scopes](architecture.md#the-mode-gate). |
 
@@ -179,7 +179,7 @@ Files that hold a group of features use one `addXxx(std::vector<std::unique_ptr<
 Then **Reload client** in the launcher. Without any other changes:
 
 - **The launcher** lists Session Timer on the Features page under HUD, with its switch, key button, star and settings, including the six HUD style settings. It reads all of this from the client's [state](pipe-protocol.md#the-state-reply) over the pipe.
-- **The in-game menu** (++insert++) shows the same card on its HUD page, with the style settings grouped under "Look on the HUD".
+- **The in-game menu** (++insert++) lists the same feature on its HUD page; selecting it opens the inspector, with the style settings grouped under "Look on the HUD".
 - **The live HUD editor** can drag, resize and restyle it, because it draws through `hudBegin()` and called `addHudStyle()`.
 - **The Quick Wheel** offers it once it's starred.
 

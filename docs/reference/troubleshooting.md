@@ -56,7 +56,7 @@ Auto-inject tries **once** per game start and never retries on its own. After a 
 
 ## Features are greyed out
 
-A greyed-out card says *Unavailable:* and a reason. Hover it in the launcher or read it on the in-game card.
+A greyed-out feature says *Unavailable:* and a reason. Hover it in the launcher, or read it on the in-game row and in the inspector.
 
 | Reason looks like | What it means |
 |---|---|

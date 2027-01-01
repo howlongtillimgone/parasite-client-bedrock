@@ -53,7 +53,7 @@ Applying a profile sets everything it stores, then shows a toast (*Profile: PvP*
 Click the **star** on a feature to make it a favourite. Stars are on:
 
 - feature cards on the launcher's **Features** page and Home's quick toggles,
-- feature cards in the in-game menu.
+- feature rows and the inspector in the in-game menu.
 
 Favourites are saved by the client (in `config.json`), so the launcher and the game always show the same stars. They appear in four places:
 
@@ -61,7 +61,7 @@ Favourites are saved by the client (in `config.json`), so the launcher and the g
 |---|---|
 | Launcher **Features** → **Favourites** chip | Only your starred features. |
 | Launcher **Home** → **Quick toggles** | The first six favourites that are allowed right now, each with a switch. |
-| In-game menu → **Favourites** | All your starred features, as cards. |
+| In-game menu → **Favourites** | All your starred features, as a list with an inspector. |
 | [Quick Wheel](quick-wheel.md) | The first eight favourites that can be switched right now. |
 
 They're listed in the client's feature order, not the order you starred them. Applying a profile doesn't change your favourites.
