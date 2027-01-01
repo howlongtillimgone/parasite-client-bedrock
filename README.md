@@ -16,7 +16,7 @@
 <br>
 [![Docs](https://img.shields.io/badge/docs-read%20the%20site-dc2a22?style=for-the-badge&logo=materialformkdocs&logoColor=white)](https://minecraft.parasitegames.studio/)
 [![Docs build](https://img.shields.io/github/actions/workflow/status/howlongtillimgone/parasite-client-bedrock/docs.yml?branch=main&label=docs%20build&style=for-the-badge)](https://github.com/howlongtillimgone/parasite-client-bedrock/actions/workflows/docs.yml)
-[![Features](https://img.shields.io/badge/features-129-d4a52c?style=for-the-badge)](https://minecraft.parasitegames.studio/using/features/)
+[![Features](https://img.shields.io/badge/features-167-d4a52c?style=for-the-badge)](https://minecraft.parasitegames.studio/using/features/)
 
 **[Download](https://github.com/howlongtillimgone/parasite-client-bedrock/releases/latest/download/ParasiteClient-Setup.exe)** ·
 **[Documentation](https://minecraft.parasitegames.studio/)** ·
@@ -32,7 +32,7 @@
 ---
 
 Parasite Client gives Minecraft: Bedrock Edition (the Windows GDK build) a frosted, animated HUD, a full in-game
-menu, a Quick Wheel, a live HUD editor and a desktop launcher, plus **129 features**: from FPS counters and
+menu, a Quick Wheel, a live HUD editor and a desktop launcher, plus **167 features**: from FPS counters and
 keystrokes to fly, X-ray and ESP.
 
 The overpowered features only ever run **in your own worlds**. On servers and Realms you get fair, client-side
@@ -141,7 +141,7 @@ flowchart LR
         S["Signature scan<br/>(libhat)"]
         H["Hooks<br/>(MinHook)"]
         G{"Mode gate"}
-        M["Feature manager<br/>129 features"]
+        M["Feature manager<br/>167 features"]
         O["Overlay<br/>(Dear ImGui, DX11/DX12)"]
         D --> S --> H
         H -- "player tick<br/>(game thread)" --> M

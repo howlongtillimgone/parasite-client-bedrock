@@ -120,7 +120,8 @@ bool skipFeature(const Module* m) {
     if (m->isAction() || m->alwaysOn()) return true;
     if (gate::isOverpowered(m->scope()) && !gate::allows(m->scope())) return true;
     static const std::set<std::string> kSkip = { "extras.discord", "chat.autogg", "view.cleanmode", "input.centrecursor", "extras.mumble",
-                                                 "world.nuker", "combat.killaura" };
+                                                 "world.nuker", "combat.killaura", "world.veinminer", "world.tunneller", "world.tower",
+                                                 "combat.trigger", "move.home", "move.vclip" };
     return kSkip.count(m->id()) > 0;
 }
 
